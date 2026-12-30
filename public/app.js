@@ -1,547 +1,1201 @@
 'use strict';
-/* NekoChat para Vercel: estado compartido vía /api/state (Postgres),
-   con respaldo en el teléfono si no hay base de datos. */
-const GENRES = ['Romance 💗','LGBTQ 🌈','Fanfic ✨','Drama 😭','Comedia 😂','Terror 👻','Misterio 🔍','Fantasía 🐉','Escuela 🎒','Amistad 🤝'];
-const CREATOR = 'lenwan';
-const STICKERS = ['🐱','😻','🥹','😂','😭','😡','🥰','😲','💗','✨','🔥','👑','🌙','📚','🎉','💌'];
-const SHOP = [
-  {id:'marco-plata',name:'Marco Plata brillante',price:90,icon:'🤍'},
-  {id:'marco-amatista',name:'Marco Amatista',price:110,icon:'💜'},
-  {id:'marco-cerezo',name:'Marco Cerezo',price:60,icon:'🌸'},
-  {id:'marco-galaxia',name:'Marco Galaxia',price:60,icon:'🌌'},
-  {id:'nombre-rosa',name:'Nombre rosa',price:50,icon:'💗'},
-  {id:'banner-galaxia',name:'Banner galaxia',price:80,icon:'🌠'},
-  {id:'burbujas-corazon',name:'Burbujas de corazones',price:70,icon:'💬'},
-  {id:'impulsar',name:'Impulsar mi obra 1 día',price:30,icon:'🚀'},
-  {id:'luna-portada',name:'Portada con Luna editora',price:60,icon:'🐱'},
-  {id:'voto-extra',name:'Voto extra en concursos',price:20,icon:'🗳️'},
+/* NekoChat para Vercel — reconstrucción fiel de la app diseñada con Vanesa.
+   Estado compartido vía /api/state (Postgres) con respaldo local. */
+const GENRES=['Romance 💗','LGBTQ 🌈','Fanfic ✨','Drama 😭','Comedia 😂','Terror 👻','Misterio 🔍','Fantasía 🐉','Escuela 🎒','Amistad 🤝'];
+const CREATOR='lenwan';
+const BUBBLE_COLORS=['#3f2070','#ff5fa2','#7c3aed','#2563eb','#0891b2','#059669','#d97706','#db2777','#475569','#111827'];
+const FRAMES=[
+ {id:'escritora',name:'Escritora',price:0,icon:'🪶',desc:'Azul con pluma y libro'},
+ {id:'rosa',name:'Rosa dulce',price:0,icon:'🎀',desc:'Moño y rosas'},
+ {id:'cerezo',name:'Cerezo',price:60,icon:'🌸',desc:'Flores de cerezo cayendo'},
+ {id:'galaxia',name:'Galaxia',price:60,icon:'🪐',desc:'Luna y planeta con anillo'},
+ {id:'neon',name:'Neón',price:80,icon:'⚡',desc:'Brillo cian y rosa'},
+ {id:'corazones',name:'Corazones',price:70,icon:'💗',desc:'Rodeado de corazones'},
+ {id:'estrellas',name:'Estrellas',price:90,icon:'⭐',desc:'Índigo con estrellas doradas'},
+ {id:'plata',name:'Plata brillante',price:90,icon:'🤍',desc:'Anillo plateado luminoso'},
+ {id:'amatista',name:'Amatista',price:110,icon:'🔮',desc:'Morado joya'},
+ {id:'dorado',name:'Dorado real',price:120,icon:'👑',desc:'Corona y alas doradas'},
 ];
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function hash(pw) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nekochat:' + pw));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const SHOP=[
+ {id:'nombre-rosa',name:'Nombre rosa',price:50,icon:'💗',kind:'name'},{id:'nombre-cian',name:'Nombre cian',price:50,icon:'💙',kind:'name'},
+ {id:'nombre-arcoiris',name:'Nombre arcoíris',price:90,icon:'🌈',kind:'name'},
+ {id:'banner-galaxia',name:'Banner galaxia',price:80,icon:'🌠',kind:'banner'},{id:'banner-atardecer',name:'Banner atardecer',price:80,icon:'🌇',kind:'banner'},
+ {id:'banner-cerezo',name:'Banner cerezo',price:80,icon:'🌸',kind:'banner'},
+ {id:'burbujas-corazon',name:'Burbujas de corazones',price:70,icon:'💬',kind:'bubble'},
+ {id:'look-princesa',name:'Vestido de princesa',price:100,icon:'👗',kind:'look'},{id:'look-bruja',name:'Traje de brujita',price:100,icon:'🧙‍♀️',kind:'look'},
+ {id:'look-gamer',name:'Look gamer',price:80,icon:'🎧',kind:'look'},
+ {id:'impulsar',name:'Impulsar mi obra 1 día',price:30,icon:'🚀',kind:'boost'},
+ {id:'luna-portada',name:'Portada bonita con Luna',price:60,icon:'🐱',kind:'luna'},
+ {id:'luna-revision',name:'Revisión profunda con Luna',price:40,icon:'🔍',kind:'luna'},
+ {id:'voto-extra',name:'Voto extra en concursos',price:20,icon:'🗳️',kind:'vote'},
+];
+const STICKER_PACKS=[
+ {id:'avatar',name:'Mi avatar',price:0,items:[['saluda','¡Hola!'],['rie','¡Ja ja!'],['llora','Nooo 🥹'],['enoja','¡Oye!'],['ama','¡Me encanta!'],['sorprende','¡¿Qué?!'],['apoya','¡Sigue!'],['corazon','Te quiero']]},
+ {id:'gatitos',name:'Gatitos básicos',price:0,items:[['saluda','¡Hola!'],['rie','¡Ja ja!'],['llora','Ay no'],['ama','¡Me encanta!'],['sorprende','¡Guau!'],['apoya','¡Tú puedes!']]},
+ {id:'luna-fiesta',name:'Luna celebrando',price:60,items:[['regalo','¡Sorpresa!'],['confeti','¡Fiesta!'],['fuegos','¡A celebrar!'],['varita','¡Magia!'],['sobre','Para ti 💌'],['petardo','¡Boom!']]},
+ {id:'luna-gatitos',name:'Luna y gatitos',price:50,items:[['saluda','¡Hola, hola!'],['ama','¡Me encanta!'],['rie','¡Ja ja!'],['apoya','¡Sigue así!'],['corazon','Miau 💗'],['sorprende','¡Miau?!']]},
+ {id:'parejita',name:'Parejita',price:70,items:[['ama','Te quiero'],['corazon','Contigo 💗'],['saluda','Hola, amor'],['sorprende','¡Mi corazón!']]},
+ {id:'chica',name:'Chica expresiva',price:50,items:[['rie','¡Ja ja!'],['llora','No puede ser'],['enoja','¡Ya basta!'],['ama','¡Me encanta!'],['sorprende','¡¿En serio?!']]},
+ {id:'horoscopo',name:'Horóscopo',price:50,items:[['estrella','Tu suerte brilla'],['luna','La luna te cuida'],['magia','Energía bonita'],['corazon','Amor en camino']]},
+ {id:'apoya',name:'Apoya a la autora',price:0,items:[['apoya','¡Sigue!'],['ama','¡Me encanta!'],['estrella','¡Obra hermosa!'],['confeti','¡Nuevo capítulo!']]},
+];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayKey=()=>new Date().toISOString().slice(0,10);
+async function hash(pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nekochat:'+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function defaultLook(){return{skin:'#ffd9c2',hair:'#5b3427',hairStyle:'largo',outfit:'#ff5fa2',outfitStyle:'vestido',accessory:'mono',eyes:'#3b214f'}}
+function seed(){
+ const ex=[
+  ['Romance 💗','El chico de la biblioteca','📚','#ff8fbf','#7c3aed','Mía siempre se sienta en la misma mesa. Hoy alguien dejó un papelito en su libro favorito…'],
+  ['LGBTQ 🌈','Colores de verano','🌈','#fda4af','#38bdf8','Dos chicas, un campamento y un verano que ninguna de las dos quiere que termine.'],
+  ['Drama 😭','La carta que nunca llegó','💌','#64748b','#1e293b','Diez años después, la carta apareció en la puerta equivocada.'],
+  ['Comedia 😂','Mi gato manda en casa','🐱','#fde68a','#f472b6','Michi decidió que la casa es suya. La humana solo paga la renta.'],
+  ['Terror 👻','No contestes a las 3 a.m.','👻','#312e81','#020617','Cada noche a las 3, un número desconocido escribe: “ya estoy adentro”.'],
+  ['Misterio 🔍','La llave del cuarto 13','🗝️','#134e4a','#0f766e','En el hotel no existe el cuarto 13. Pero alguien dejó su llave en recepción.'],
+  ['Fantasía 🐉','La última luna','🌙','#7c3aed','#db2777','Cuando la última luna se apague, la dragona dormida despertará.'],
+  ['Escuela 🎒','Nuevo en la escuela','🎒','#38bdf8','#818cf8','Primer día, escuela nueva y el chico más callado se sienta junto a ti.'],
+  ['Amistad 🤝','Siempre nosotras','🤝','#fbbf24','#f472b6','Tres amigas, un pacto y el último verano antes de separarse.'],
+ ];
+ const chars=[{name:'Yo',color:'#ff5fa2',look:{...defaultLook(),hair:'#3b214f',outfit:'#ff5fa2'}},{name:'Luna',color:'#7c3aed',look:{...defaultLook(),hair:'#8b5cf6',outfit:'#7c3aed',accessory:'luna'}}];
+ return{
+  users:[
+   {id:'u-neko',name:'NekoChat 🐱',username:'nekochat',pass:'',coins:0,points:0,coupons:0,following:[],owned:[],official:true,look:{...defaultLook(),hair:'#8b5cf6',outfit:'#7c3aed',accessory:'luna'},frame:'galaxia'},
+   {id:'u-creator',name:'Amalia',username:CREATOR,pass:'',coins:999,points:999,coupons:0,following:[],owned:[],creator:true,look:{...defaultLook(),hair:'#8b5cf6',outfit:'#db2777',accessory:'corona'},frame:'creadora',nameStyle:'dorado'}],
+  stories:ex.map(([g,title,icon,c1,c2,syn],i)=>({id:'s'+i,title,genres:[g],author:'nekochat',icon,cover:`linear-gradient(135deg,${c1},${c2})`,c1,c2,example:true,synopsis:syn,likes:[],views:0,gifts:0,created:Date.now()-i*86400000,updateDay:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][i%7],characters:chars,
+   chapters:[1,2].map(n=>({id:'c'+i+'-'+n,title:'Capítulo '+n+' · '+(n===1?'Todo empieza con un mensaje':'Lo que nadie vio'),poll:{q:'¿Qué crees que pase después?',options:['Va a decir la verdad','Va a huir','Alguien los descubre'],votes:{}},
+    messages:[
+     {who:'Narración',text:'Todo empezó con un mensaje que no esperaba…',side:'narr'},
+     {who:'Luna',text:'¿Estás despierta? Tengo que contarte algo 🥹',side:'left',mode:'phone'},
+     {who:'Yo',text:'Sipi, dime 👀',side:'right',mode:'phone'},
+     {who:'Luna',text:'Es que hoy pasó algo que lo cambió todo.',side:'left',mode:'phone'},
+     {who:'Narración',text:'Respiré hondo. Afuera, la noche estaba demasiado tranquila.',side:'narr'},
+     {who:'Yo',text:'Cuéntame todo, sin saltarte nada.',side:'right'},
+     {who:'Luna',text:'Primero prométeme que no le dirás a nadie…',side:'left'},
+     {who:'Narración',text:'Y así, sin saberlo, empezó la historia…',side:'narr'}]}))})),
+  manhwas:[],comments:[],posts:[],support:[],contests:[],dms:[],notifs:[],fanMessages:[]};
 }
-function seed() {
-  const ex = [
-    ['Romance 💗','El chico de la biblioteca','📚','linear-gradient(135deg,#ff8fbf,#c084fc)'],
-    ['LGBTQ 🌈','Colores de verano','🌈','linear-gradient(135deg,#fda4af,#93c5fd)'],
-    ['Drama 😭','La carta que nunca llegó','💌','linear-gradient(135deg,#64748b,#334155)'],
-    ['Comedia 😂','Mi gato manda en casa','🐱','linear-gradient(135deg,#fde68a,#fca5a5)'],
-    ['Terror 👻','No contestes a las 3 a.m.','👻','linear-gradient(135deg,#312e81,#0f172a)'],
-    ['Misterio 🔍','La llave del cuarto 13','🗝️','linear-gradient(135deg,#134e4a,#0f766e)'],
-    ['Fantasía 🐉','La última luna','🌙','linear-gradient(135deg,#7c3aed,#db2777)'],
-    ['Escuela 🎒','Nuevo en la escuela','🎒','linear-gradient(135deg,#38bdf8,#818cf8)'],
-    ['Amistad 🤝','Siempre nosotras','🤝','linear-gradient(135deg,#fbbf24,#f472b6)'],
-  ];
-  return {
-    users: [
-      {id:'u-neko',name:'NekoChat 🐱',username:'nekochat',pass:'',avatar:'🐱',coins:0,following:[],owned:[],official:true},
-      {id:'u-creator',name:'Amalia',username:CREATOR,pass:'',avatar:'👑',coins:999,following:[],owned:[],creator:true},
-    ],
-    stories: ex.map(([g,title,icon,cover],i) => ({
-      id:'s'+i,title,genres:[g],author:'nekochat',icon,cover,example:true,
-      synopsis:'Cuentito de ejemplo del equipo de NekoChat para que empieces a leer.',
-      likes:[],views:0,created:Date.now()-i*86400000,
-      chapters:[1,2].map(n => ({id:'c'+i+'-'+n,title:'Capítulo '+n,messages:[
-        {who:'Narración',text:'Todo empezó con un mensaje que no esperaba…',side:'narr'},
-        {who:'Luna',text:'¿Estás despierta? Tengo que contarte algo 🥹',side:'left'},
-        {who:'Yo',text:'Sipi, dime 👀',side:'right'},
-        {who:'Luna',text:'Es que hoy pasó algo que lo cambió todo.',side:'left'},
-        {who:'Narración',text:'Y así, sin saberlo, empezó la historia… (continúa)',side:'narr'},
-      ]})),
-    })),
-    manhwas: [], comments: [], posts: [], support: [], contests: [], dms: [],
-  };
+let S=null,me=null,view={name:'discover'},saveTimer=null,sharedDb=false;
+let discoverGenre='Todos',manhwaSection='normal',searchQ='',libraryTab='seguir',profileTab='trabajos';
+let readerState=null,phoneState=null,draft=null,editorState=null,adultConfirmed=sessionStorage.getItem('neko-adult')==='1';
+function normalize(){
+ S.notifs=S.notifs||[];S.fanMessages=S.fanMessages||[];S.dms=S.dms||[];S.contests=S.contests||[];
+ S.users.forEach(u=>{u.look=u.look||defaultLook();u.owned=u.owned||[];u.following=u.following||[];u.favorites=u.favorites||[];u.progress=u.progress||{};u.blocked=u.blocked||[];u.stickerPacks=u.stickerPacks||['avatar','gatitos','apoya'];u.points=u.points||0;u.coupons=u.coupons||0;u.reading=u.reading||{brightness:1,font:16,bg:'normal'};u.streakDays=u.streakDays||[]});
+ S.stories.forEach(s=>{s.genres=s.genres||[s.genre||'Romance 💗'];s.characters=s.characters||[];s.likes=s.likes||[];s.chapters=s.chapters||[]});
+ S.manhwas.forEach(m=>{m.genres=m.genres||['Romance 💗'];m.likes=m.likes||[];m.chapters=m.chapters||[]});
 }
-let S = null;              // estado compartido
-let me = null;             // usuaria actual
-let view = {name:'discover'};
-let saveTimer = null, sharedDb = false;
-
-async function loadState() {
-  try {
-    const r = await fetch('/api/state');
-    const j = await r.json();
-    sharedDb = !j.local;
-    if (j.data && j.data.stories) { S = j.data; return; }
-  } catch {}
-  try { const raw = localStorage.getItem('nekochat-state'); if (raw) { S = JSON.parse(raw); return; } } catch {}
-  S = seed(); save();
+async function loadState(){
+ try{const r=await fetch('/api/state');const j=await r.json();sharedDb=!j.local;if(j.data&&j.data.stories){S=j.data;normalize();return}}catch{}
+ try{const raw=localStorage.getItem('nekochat-state');if(raw){S=JSON.parse(raw);normalize();return}}catch{}
+ S=seed();normalize();save();
 }
-function save() {
-  try { localStorage.setItem('nekochat-state', JSON.stringify(S)); } catch {}
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try { await fetch('/api/state', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}); } catch {}
-  }, 600);
+function save(){try{localStorage.setItem('nekochat-state',JSON.stringify(S))}catch{}clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})}catch{}},500)}
+const user=u=>S.users.find(x=>x.username===u);
+const isCreator=()=>!!me&&me.username===CREATOR;
+const followersOf=u=>S.users.filter(x=>(x.following||[]).includes(u)).length;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400)}
+function go(name,params={}){view={name,...params};render();window.scrollTo(0,0)}
+function needLogin(){if(!me){toast('Crea tu cuenta para hacer eso 🐱');go('account');return true}return false}
+function loginPrompt(what){return `<div class="empty"><span class="big-ic">🐱</span>Crea tu cuenta para ${what}.<br><br><button class="primary" onclick="go('account')">Crear cuenta nueva</button><br><button class="ghost" style="margin-top:.6rem" onclick="go('discover')">Seguir como invitada</button></div>`}
+function notify(to,kind,text,link){if(to&&(!me||to!==me.username))S.notifs.unshift({id:uid(),to,kind,text,link:link||null,at:Date.now(),seen:false})}
+function unreadNotifs(){return me?S.notifs.filter(n=>n.to===me.username&&!n.seen).length:0}
+function unreadSupport(){if(!me)return 0;if(isCreator())return S.support.filter(m=>m.status==='pendiente').length;return S.support.filter(m=>m.from===me.username&&m.reply&&!m.seenReply).length}
+function nameHtml(u){const x=typeof u==='string'?user(u):u;if(!x)return esc(u);if(x.username===CREATOR)return `<span class="creator-name">👑 ${esc(x.name)}</span>`;const cls=x.nameStyle==='rosa'?'name-rosa':x.nameStyle==='cian'?'name-cian':x.nameStyle==='arcoiris'?'name-arcoiris':'';return cls?`<span class="${cls}">${esc(x.name)}</span>`:esc(x.name)}
+/* Arte: Luna, avatares chibi y portadas dibujadas en SVG */
+function lunaSvg(cls=''){return `<svg class="${cls}" viewBox="0 0 200 200" role="img" aria-label="Luna, la gatita de NekoChat">
+ <path d="M48 62 L38 18 L78 42 M152 62 L162 18 L122 42" fill="#7c3aed" stroke="#4c1d95" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M52 55 L47 32 L68 45 M148 55 L153 32 L132 45" fill="#ffb7d5"/>
+ <ellipse cx="100" cy="112" rx="68" ry="60" fill="#8b5cf6" stroke="#4c1d95" stroke-width="5"/>
+ <ellipse cx="100" cy="132" rx="42" ry="34" fill="#c4b5fd"/>
+ <circle cx="76" cy="106" r="9" fill="#24103f"/><circle cx="124" cy="106" r="9" fill="#24103f"/><circle cx="79" cy="103" r="3" fill="#fff"/><circle cx="127" cy="103" r="3" fill="#fff"/>
+ <path d="M94 122 Q100 128 106 122" fill="none" stroke="#24103f" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="118" rx="6" ry="4" fill="#ff8fbf"/>
+ <circle cx="58" cy="124" r="10" fill="#ff8fbf" opacity=".65"/><circle cx="142" cy="124" r="10" fill="#ff8fbf" opacity=".65"/>
+ <path d="M28 112 H58 M34 128 L60 122 M172 112 H142 M166 128 L140 122" stroke="#ede9fe" stroke-width="4" stroke-linecap="round"/>
+ <path d="M151 22 a24 24 0 1 0 14 34 a30 30 0 0 1 -14 -34" fill="#ffd166" stroke="#d97706" stroke-width="3"/>
+ <path d="M58 164 Q100 184 142 164 L136 188 Q100 198 64 188 Z" fill="#db2777"/></svg>`}
+function chibiSvg(look={},expr='feliz'){
+ const l={...defaultLook(),...look};
+ const mouth=expr==='rie'?'<path d="M88 104 Q100 118 112 104 Q100 112 88 104" fill="#7f1d3a"/>':expr==='llora'?'<path d="M90 112 Q100 104 110 112" fill="none" stroke="#7f1d3a" stroke-width="4" stroke-linecap="round"/><path d="M70 92 q-6 14 0 20 q7-6 0-20 M130 92 q6 14 0 20 q-7-6 0-20" fill="#7dd3fc"/>':expr==='enoja'?'<path d="M90 110 H110" stroke="#7f1d3a" stroke-width="4" stroke-linecap="round"/><path d="M66 78 L86 86 M134 78 L114 86" stroke="#3b214f" stroke-width="5" stroke-linecap="round"/>':expr==='sorprende'?'<ellipse cx="100" cy="108" rx="8" ry="11" fill="#7f1d3a"/>':'<path d="M89 104 Q100 113 111 104" fill="none" stroke="#7f1d3a" stroke-width="4" stroke-linecap="round"/>';
+ const hairBack=l.hairStyle==='corto'?`<path d="M48 88 Q42 28 100 24 Q158 28 152 88 L136 92 Q142 48 100 44 Q58 48 64 92 Z" fill="${l.hair}"/>`
+  :l.hairStyle==='coletas'?`<ellipse cx="38" cy="112" rx="20" ry="52" fill="${l.hair}"/><ellipse cx="162" cy="112" rx="20" ry="52" fill="${l.hair}"/><path d="M46 92 Q44 24 100 22 Q156 24 154 92 Q132 52 100 50 Q68 52 46 92Z" fill="${l.hair}"/>`
+  :l.hairStyle==='mono'?`<circle cx="100" cy="24" r="24" fill="${l.hair}"/><path d="M46 92 Q44 28 100 26 Q156 28 154 92 Q132 54 100 52 Q68 54 46 92Z" fill="${l.hair}"/>`
+  :`<path d="M42 168 Q34 30 100 22 Q166 30 158 168 L132 168 Q142 84 128 58 Q100 44 72 58 Q58 84 68 168Z" fill="${l.hair}"/>`;
+ const outfit=l.outfitStyle==='uniforme'?`<path d="M66 138 L100 124 L134 138 L142 190 H58Z" fill="${l.outfit}"/><path d="M84 132 L100 150 L116 132 L108 126 H92Z" fill="#fff"/><path d="M96 142 h8 l-4 24Z" fill="#db2777"/>`
+  :l.outfitStyle==='bruja'?`<path d="M64 140 Q100 124 136 140 L150 192 H50Z" fill="${l.outfit}"/><path d="M100 132 l7 14 15 2-11 10 3 15-14-8-14 8 3-15-11-10 15-2Z" fill="#ffd166"/>`
+  :l.outfitStyle==='gamer'?`<path d="M64 140 Q100 124 136 140 L142 192 H58Z" fill="${l.outfit}"/><rect x="78" y="152" width="44" height="26" rx="8" fill="#111827"/><circle cx="90" cy="165" r="4" fill="#5eead4"/><circle cx="110" cy="165" r="4" fill="#ff5fa2"/>`
+  :`<path d="M72 136 Q100 124 128 136 L148 192 H52Z" fill="${l.outfit}"/><path d="M72 136 Q100 154 128 136 L122 124 H78Z" fill="#fff" opacity=".85"/><circle cx="100" cy="162" r="7" fill="#ffd166"/>`;
+ const acc=l.accessory==='corona'?'<path d="M72 34 L84 12 L100 30 L116 10 L128 34 L122 46 H78Z" fill="#ffd166" stroke="#d97706" stroke-width="3"/><circle cx="100" cy="34" r="5" fill="#ff5fa2"/>'
+  :l.accessory==='luna'?'<path d="M140 28 a20 20 0 1 0 12 28 a24 24 0 0 1 -12 -28" fill="#ffd166"/>'
+  :l.accessory==='flor'?'<g fill="#ff8fbf"><circle cx="142" cy="48" r="10"/><circle cx="128" cy="58" r="10"/><circle cx="156" cy="58" r="10"/><circle cx="142" cy="68" r="10"/></g><circle cx="142" cy="58" r="7" fill="#ffd166"/>'
+  :l.accessory==='audifonos'?'<path d="M48 92 Q50 34 100 32 Q150 34 152 92" fill="none" stroke="#111827" stroke-width="10"/><rect x="36" y="84" width="24" height="42" rx="12" fill="#38bdf8"/><rect x="140" y="84" width="24" height="42" rx="12" fill="#38bdf8"/>'
+  :l.accessory==='sombrero'?'<ellipse cx="100" cy="48" rx="66" ry="15" fill="#312e81"/><path d="M72 48 L88 4 H116 L130 48Z" fill="#4c1d95"/><rect x="72" y="38" width="58" height="12" fill="#ffd166"/>'
+  :'<path d="M126 38 L154 24 L150 54Z M126 38 L102 22 L104 54Z" fill="#ff5fa2"/><circle cx="126" cy="40" r="9" fill="#db2777"/>';
+ const hearts=expr==='ama'?'<path d="M34 70 c-12-16-34 2-18 18 l18 14 18-14 c16-16-6-34-18-18Z" fill="#ff5fa2"/><path d="M166 58 c-9-12-26 1-14 14 l14 11 14-11 c12-13-5-26-14-14Z" fill="#ff8fbf"/>':'';
+ return `<svg viewBox="0 0 200 200" role="img" aria-label="Avatar chibi">${hairBack}
+ <path d="M64 142 Q48 164 42 184 M136 142 Q152 164 158 184" stroke="${l.skin}" stroke-width="17" stroke-linecap="round" fill="none"/>${outfit}
+ <ellipse cx="100" cy="88" rx="50" ry="52" fill="${l.skin}"/>
+ <path d="M50 82 Q58 38 100 38 Q142 38 150 82 Q128 56 100 58 Q72 56 50 82Z" fill="${l.hair}"/>
+ <ellipse cx="78" cy="90" rx="8" ry="12" fill="${l.eyes}"/><ellipse cx="122" cy="90" rx="8" ry="12" fill="${l.eyes}"/>
+ <circle cx="81" cy="85" r="3" fill="#fff"/><circle cx="125" cy="85" r="3" fill="#fff"/>
+ <circle cx="63" cy="104" r="9" fill="#ff8fbf" opacity=".55"/><circle cx="137" cy="104" r="9" fill="#ff8fbf" opacity=".55"/>${mouth}${acc}${hearts}</svg>`;
 }
-const user = u => S.users.find(x => x.username === u);
-const isCreator = () => me && me.username === CREATOR;
-function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3200); }
-function go(name, params = {}) { view = {name, ...params}; render(); window.scrollTo(0, 0); }
-function needLogin() { if (!me) { toast('Crea tu cuenta para hacer eso 🐱'); go('account'); return true; } return false; }
-function unreadSupport() {
-  if (!me) return 0;
-  if (isCreator()) return S.support.filter(m => m.status === 'pendiente').length;
-  return S.support.filter(m => m.from === me.username && m.reply && !m.seenReply).length;
+function avatarHtml(x,size=''){
+ if(!x)return `<div class="avatar-wrap ${size}"><div class="avatar">${lunaSvg()}</div></div>`;
+ const frame=x.username===CREATOR?'creadora':(x.frame||'escritora');
+ const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:chibiSvg(x.look);
+ return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div><div class="frame-ring frame-${frame}"></div></div>`;
 }
-function nameHtml(u) {
-  const x = typeof u === 'string' ? user(u) : u;
-  if (!x) return esc(u);
-  if (x.username === CREATOR) return `<span class="creator-name">👑 ${esc(x.name)}</span>`;
-  return esc(x.name);
+function coverArt(w){
+ if(w.coverImg)return `<img src="${w.coverImg}" alt="Portada de ${esc(w.title)}">`;
+ const c1=w.c1||'#7c3aed',c2=w.c2||'#db2777';
+ return `<svg class="cover-art" viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs><linearGradient id="g${w.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+ <rect width="300" height="220" fill="url(#g${w.id})"/>
+ <circle cx="248" cy="42" r="28" fill="#fff" opacity=".22"/><circle cx="38" cy="178" r="52" fill="#000" opacity=".16"/>
+ <path d="M0 178 Q75 128 150 168 T300 150 V220 H0Z" fill="#1c0a33" opacity=".38"/>
+ <g fill="#ffe9a8"><path d="M42 42 l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><path d="M250 112 l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/><circle cx="205" cy="58" r="4"/><circle cx="78" cy="96" r="3"/></g>
+ <text x="150" y="128" text-anchor="middle" font-size="76">${esc(w.icon||'🐱')}</text></svg>`;
 }
-function avatarHtml(x, big) {
-  const frame = x && x.username === CREATOR ? ' frame-creator' : '';
-  return `<div class="avatar${big ? ' big' : ''}${frame}">${esc(x ? x.avatar || '🐱' : '🐱')}</div>`;
+function genreTags(w){return (w.genres||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')+(w.bl?'<span class="tag bl">BL 💙</span>':'')+(w.adult?'<span class="tag adult">+18 🔞</span>':'')+(w.example?'<span class="tag gold">Ejemplo NekoChat</span>':'')}
+function isBlocked(username){return me&&(me.blocked||[]).includes(username)}
+function workCard(w,kind){
+ const blur=w.adult&&!adultConfirmed?' blurred':'';
+ return `<article class="work" onclick="openWork('${kind}','${w.id}')" tabindex="0">
+ <div class="cover${blur}">${coverArt(w)}<span class="cover-badge">${kind==='manhwa'?'🌙 Manhwa':'💬 Chat story'}</span><div class="cover-title">${esc(w.title)}</div></div>
+ <div class="info"><h3>${esc(w.title)}</h3><div class="meta">por ${nameHtml(w.author)} · ❤️ ${(w.likes||[]).length} · 👀 ${w.views||0}</div>${genreTags(w)}</div></article>`;
 }
-function genreTags(w) {
-  return (w.genres || []).map(g => `<span class="tag">${esc(g)}</span>`).join('') +
-    (w.bl ? '<span class="tag bl">BL 💙</span>' : '') + (w.adult ? '<span class="tag adult">+18 🔞</span>' : '');
+/* ---------- Descubrir / Biblioteca / Manhwas ---------- */
+function visibleStories(){return S.stories.filter(s=>!isBlocked(s.author)&&!(s.scheduledAt&&s.scheduledAt>Date.now()&&(!me||s.author!==me.username)))}
+function vDiscover(){
+ const list=visibleStories().filter(s=>(discoverGenre==='Todos'||(s.genres||[]).includes(discoverGenre))&&(!searchQ||(s.title+' '+s.author+' '+(user(s.author)?.name||'')).toLowerCase().includes(searchQ)));
+ const trend=[...visibleStories()].sort((a,b)=>((b.views||0)+(b.likes||[]).length*3+(b.gifts||0)*5)-((a.views||0)+(a.likes||[]).length*3+(a.gifts||0)*5)).slice(0,5);
+ const days=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+ return `<section class="hero"><h2>Lee cuentitos en chat 🐱</h2><p>Historias que se leen como mensajes, autoras para seguir y manhwas en un solo lugar.</p>${lunaSvg('hero-luna')}</section>
+ <div class="searchbar"><input aria-label="Buscar" placeholder="🔍 Buscar por título o autora" value="${esc(searchQ)}" oninput="searchQ=this.value.toLowerCase();render(true)">
+ <select aria-label="Géneros" onchange="discoverGenre=this.value;render()">${['Todos',...GENRES].map(g=>`<option ${discoverGenre===g?'selected':''}>${g}</option>`).join('')}</select></div>
+ <div class="chips">${['Todos',...GENRES].map(g=>`<button class="${discoverGenre===g?'on':''}" onclick="discoverGenre='${g}';render()">${g}</button>`).join('')}</div>
+ <div class="card"><h3>🔥 Tendencias de la semana</h3>${trend.map((s,i)=>`<div class="rank-row" onclick="openWork('story','${s.id}')"><span class="rank-num">${i+1}</span><div class="grow"><b>${esc(s.title)}</b><div class="meta">${nameHtml(s.author)} · ❤️ ${(s.likes||[]).length}</div></div><span class="meta">👀 ${s.views||0}</span></div>`).join('')}</div>
+ <div class="card"><h3>📅 Calendario de actualizaciones</h3><div class="calendar">${days.map(d=>{const works=visibleStories().filter(s=>s.updateDay===d);return `<div class="day"><b>${d}</b>${works.length?works.slice(0,2).map(s=>`<span onclick="openWork('story','${s.id}')">${esc(s.title)}</span>`).join('<br>'):'<span>—</span>'}</div>`}).join('')}</div></div>
+ <h2>${discoverGenre==='Todos'?'Para ti':esc(discoverGenre)}</h2>
+ <div class="grid">${list.map(s=>workCard(s,'story')).join('')||'<div class="empty"><span class="big-ic">🥹</span>Todavía no hay obras aquí.</div>'}</div>`;
 }
-function workCard(w, kind) {
-  return `<div class="work" onclick="openWork('${kind}','${w.id}')">
-    <div class="cover" style="background:${esc(w.cover || 'linear-gradient(135deg,#7c3aed,#db2777)')}">${w.coverImg ? `<img src="${w.coverImg}" style="width:100%;height:100%;object-fit:cover">` : esc(w.icon || '🐱')}</div>
-    <div class="info"><h3>${esc(w.title)}</h3><div class="meta">por ${nameHtml(w.author)} · ❤️ ${(w.likes || []).length}</div>${genreTags(w)}</div></div>`;
+function progressOf(kind,id){return me?(me.progress||{})[kind+':'+id]??null:null}
+function downloads(){try{return JSON.parse(localStorage.getItem('nekochat-downloads')||'[]')}catch{return[]}}
+function vLibrary(){
+ if(!me)return loginPrompt('guardar tu Biblioteca');
+ const items=[];
+ for(const s of S.stories){const p=progressOf('story',s.id);if(p!==null)items.push({w:s,kind:'story',p,total:s.chapters.length})}
+ for(const m of S.manhwas){const p=progressOf('manhwa',m.id);if(p!==null)items.push({w:m,kind:'manhwa',p,total:m.chapters.length})}
+ const favs=[...S.stories.filter(s=>(me.favorites||[]).includes(s.id)).map(w=>({w,kind:'story'})),...S.manhwas.filter(m=>(me.favorites||[]).includes(m.id)).map(w=>({w,kind:'manhwa'}))];
+ const lists=me.favLists||[];
+ const row=({w,kind,p,total})=>`<div class="card row" onclick="openWork('${kind}','${w.id}')"><div class="cover" style="width:74px;height:92px;border-radius:15px;flex:0 0 auto">${coverArt(w)}</div>
+  <div class="grow"><b>${esc(w.title)}</b><div class="meta">${kind==='manhwa'?'🌙 Manhwa':'💬 Chat story'}${w.bl?' · BL 💙':''} · ${p>=total?'Terminada ✅':'Vas en el capítulo '+(p+1)+' de '+total}</div>
+  <div class="progress"><i style="width:${total?Math.min(100,(p+(p>=total?0:0))/total*100):0}%"></i></div>
+  <button class="primary" style="margin-top:.55rem" onclick="event.stopPropagation();${p>=total?`readChapter('${kind}','${w.id}',0)`:`readChapter('${kind}','${w.id}',${p})`}">${p>=total?'Leer otra vez':'Continuar'}</button></div></div>`;
+ const dl=downloads();
+ let body='';
+ if(libraryTab==='seguir')body=items.filter(i=>i.p<i.total).map(row).join('')||'<div class="empty"><span class="big-ic">📖</span>Aún no empiezas ninguna obra.</div>';
+ if(libraryTab==='terminadas')body=items.filter(i=>i.p>=i.total).map(row).join('')||'<div class="empty">Ninguna terminada todavía.</div>';
+ if(libraryTab==='favoritas')body=`<div class="grid">${favs.map(f=>workCard(f.w,f.kind)).join('')||'<div class="empty">Sin favoritas todavía ⭐</div>'}</div>
+  <div class="card"><h3>📚 Mis listas de favoritas</h3>${lists.map(l=>`<div class="kv"><span>${esc(l.name)}</span><span class="meta">${l.items.length} obras</span></div>`).join('')||'<p class="small">Crea listas como “Para llorar” o “Mis favoritas BL”.</p>'}
+  <div class="row"><input id="favListName" placeholder="Nombre de la lista" style="flex:1;margin:0"><button class="primary" onclick="createFavList()">Crear lista</button></div></div>`;
+ if(libraryTab==='descargas')body=dl.map((d,i)=>`<div class="card row"><span style="font-size:2rem">${d.kind==='manhwa'?'🌙':'💬'}</span><div class="grow"><b>${esc(d.title)}</b><div class="meta">${esc(d.chapterTitle)} · guardado en este teléfono</div></div>
+  <button class="primary" onclick="openDownload(${i})">Leer</button><button class="danger" onclick="deleteDownload(${i})">Borrar</button></div>`).join('')||'<div class="empty"><span class="big-ic">⬇️</span>Sin descargas. Descarga capítulos para leer sin internet.</div>';
+ return `<h2>Mi Biblioteca 📖</h2><div class="tabs">${[['seguir','Seguir leyendo'],['terminadas','Terminadas'],['favoritas','⭐ Favoritas'],['descargas','⬇️ Descargas']].map(([id,l])=>`<button class="${libraryTab===id?'on':''}" onclick="libraryTab='${id}';render()">${l}</button>`).join('')}</div>${body}`;
 }
-
-/* ---------- Vistas ---------- */
-let discoverGenre = 'Todos', manhwaSection = 'normal', searchQ = '';
-function vDiscover() {
-  const list = S.stories.filter(s =>
-    (discoverGenre === 'Todos' || (s.genres || []).includes(discoverGenre)) &&
-    (!searchQ || (s.title + ' ' + s.author).toLowerCase().includes(searchQ)));
-  const trend = [...S.stories].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
-  return `<h2>Descubrir 📚</h2>
-  <input placeholder="🔍 Buscar por título o autora" value="${esc(searchQ)}" oninput="searchQ=this.value.toLowerCase();render(true)">
-  <div class="chips">${['Todos', ...GENRES].map(g => `<button class="${discoverGenre === g ? 'on' : ''}" onclick="discoverGenre='${g}';render()">${g}</button>`).join('')}</div>
-  <div class="card"><h3>🔥 Tendencias de la semana</h3>${trend.map((s, i) => `<div class="kv"><span>${i + 1}. ${esc(s.title)}</span><span class="meta">👀 ${s.views || 0}</span></div>`).join('')}</div>
-  <div class="grid">${list.map(s => workCard(s, 'story')).join('') || '<div class="empty">Todavía no hay obras aquí 🥹</div>'}</div>`;
+function createFavList(){const name=document.getElementById('favListName').value.trim();if(!name)return;me.favLists=me.favLists||[];me.favLists.push({id:uid(),name,items:(me.favorites||[]).slice()});save();toast('Lista creada 📚');render()}
+function downloadChapter(kind,id,idx){
+ const w=getWork(kind,id),c=w.chapters[idx];const dl=downloads();
+ dl.unshift({kind,id,idx,title:w.title,chapterTitle:c.title,work:JSON.parse(JSON.stringify(w)),at:Date.now()});
+ try{localStorage.setItem('nekochat-downloads',JSON.stringify(dl.slice(0,30)));toast('Capítulo descargado ⬇️ Queda en este teléfono')}catch{toast('No cupo la descarga en este teléfono 🥹')}
 }
-function progressOf(kind, id) {
-  if (!me) return null;
-  return (me.progress || {})[kind + ':' + id] || null;
+function openDownload(i){const d=downloads()[i];if(!d)return;if(!getWork(d.kind,d.id)){if(d.kind==='story')S.stories.push(d.work);else S.manhwas.push(d.work)}readChapter(d.kind,d.id,d.idx)}
+function deleteDownload(i){const dl=downloads();dl.splice(i,1);localStorage.setItem('nekochat-downloads',JSON.stringify(dl));render()}
+function vManhwas(){
+ const sec=manhwaSection;
+ const all=S.manhwas.filter(m=>!isBlocked(m.author));
+ const inSec=m=>sec==='adult'?m.adult:sec==='bl'?(m.bl&&!m.adult):(!m.bl&&!m.adult);
+ const list=all.filter(inSec).filter(m=>!searchQ||(m.title+' '+m.author).toLowerCase().includes(searchQ));
+ const recommended=[...list].sort((a,b)=>(b.views||0)-(a.views||0));
+ const fresh=[...list].sort((a,b)=>(b.created||0)-(a.created||0));
+ const complete=list.filter(m=>m.status==='Finalizada');
+ const access=(id,ic,label)=>`<button class="${sec===id?'on':''}" onclick="manhwaSection='${id}';render()"><span class="ic">${ic}</span>${label}</button>`;
+ const section=(title,arr)=>arr.length?`<h3>${title}</h3><div class="grid">${arr.map(m=>workCard(m,'manhwa')).join('')}</div>`:'';
+ return `<h2>Manhwas 🌙</h2>
+ <input placeholder="🔍 Buscar manhwa" value="${esc(searchQ)}" oninput="searchQ=this.value.toLowerCase();render(true)">
+ <div class="round-access">${access('normal','🌙','Manhwas')}${access('bl','💙','BL')}${access('adult','🔞','+18')}
+ <button onclick="toast('Nuevos capítulos cada semana 🌙')"><span class="ic">✨</span>Nuevos</button>
+ <button onclick="libraryTab='seguir';go('library')"><span class="ic">📖</span>Mi biblioteca</button>
+ <button onclick="go('shop')"><span class="ic">🪙</span>Puntos</button></div>
+ ${sec==='adult'?`<div class="card"><h3>🔞 Manhwas +18</h3><p class="small">Sección separada, solo para mayores de edad. Las portadas están tapadas hasta que confirmes.</p>
+ ${adultConfirmed?'<p class="small">✅ Ya confirmaste tu mayoría de edad en este teléfono.</p>':me?'<button class="primary" onclick="confirmAdult()">Confirmo que soy mayor de edad</button>':'<p class="small">Como invitada no puedes entrar aquí. Crea tu cuenta.</p>'}</div>`:''}
+ ${sec==='bl'?'<div class="card">💙 Apartado BL: aquí solo van manhwas BL normales. Los BL +18 quedan en la sección +18.</div>':''}
+ ${isCreator()?'<button class="gold" style="width:100%" onclick="go(\'uploadManhwa\')">⬆️ Subir manhwa (solo tú, creadora)</button>':''}
+ ${section('⭐ Recomendados',recommended)}${section('✨ Nuevos',fresh)}${section('✅ Completos',complete)}
+ ${!list.length?'<div class="empty"><span class="big-ic">🌙</span>Todavía no hay manhwas aquí.<br>La creadora subirá los primeros.</div>':''}`;
 }
-function vLibrary() {
-  if (!me) return `<div class="empty">Crea tu cuenta para guardar tu Biblioteca 🐱<br><br><button class="primary" onclick="go('account')">Crear cuenta</button></div>`;
-  const items = [];
-  for (const s of S.stories) { const p = progressOf('story', s.id); if (p) items.push({w: s, kind: 'story', p, total: s.chapters.length}); }
-  for (const m of S.manhwas) { const p = progressOf('manhwa', m.id); if (p) items.push({w: m, kind: 'manhwa', p, total: m.chapters.length}); }
-  const favs = [...S.stories.filter(s => (me.favorites || []).includes(s.id)).map(w => ({w, kind: 'story'})),
-                ...S.manhwas.filter(m => (me.favorites || []).includes(m.id)).map(w => ({w, kind: 'manhwa'}))];
-  const row = ({w, kind, p, total}) => `<div class="card row" onclick="openWork('${kind}','${w.id}')">
-    <div class="avatar">${esc(w.icon || '🐱')}</div><div style="flex:1"><b>${esc(w.title)}</b>
-    <div class="meta">${p >= total ? 'Terminada ✅' : 'Vas en el capítulo ' + (p + 1) + ' de ' + total}</div>
-    <div class="progress"><i style="width:${total ? Math.min(100, p / total * 100) : 0}%"></i></div></div></div>`;
-  return `<h2>Mi Biblioteca 📖</h2><h3>Seguir leyendo</h3>
-  ${items.filter(i => i.p < i.total).map(row).join('') || '<div class="empty">Aún no empiezas ninguna obra</div>'}
-  <h3>Terminadas</h3>${items.filter(i => i.p >= i.total).map(row).join('') || '<div class="empty">Ninguna todavía</div>'}
-  <h3>⭐ Favoritas</h3><div class="grid">${favs.map(f => workCard(f.w, f.kind)).join('') || '<div class="empty">Sin favoritas</div>'}</div>`;
+function confirmAdult(){adultConfirmed=true;sessionStorage.setItem('neko-adult','1');render()}
+/* ---------- Comunidad / Autoras / Perfil ---------- */
+function postHtml(p){
+ const u=user(p.author);
+ return `<article class="card"><div class="row" onclick="go('profile',{username:'${p.author}'})">${avatarHtml(u)}<div class="grow"><b>${nameHtml(p.author)}</b><div class="meta">@${esc(p.author)} · ${new Date(p.at||Date.now()).toLocaleDateString('es-MX')}</div></div></div>
+ <div style="margin:.65rem 0;line-height:1.5">${renderRichText(p.text)}</div>
+ <div class="row"><button onclick="likePost('${p.id}')">❤️ ${(p.likes||[]).length}</button><button onclick="reportItem('post','${p.id}')">🚩 Reportar</button></div>
+ ${(p.replies||[]).filter(r=>!isBlocked(r.author)).map(r=>`<p class="small" style="margin:.45rem 0 0 1rem">↳ <b>${nameHtml(r.author)}:</b> ${renderRichText(r.text)}</p>`).join('')}
+ ${me?commentBar(`replyPost('${p.id}')`,`stickerPicker(t=>replyPost('${p.id}',t))`,'Responder a la autora…','reply-'+p.id):''}</article>`;
 }
-function vManhwas() {
-  const sec = manhwaSection;
-  const list = S.manhwas.filter(m =>
-    sec === 'adult' ? m.adult : sec === 'bl' ? (m.bl && !m.adult) : (!m.bl && !m.adult));
-  const btn = (id, label) => `<button class="${sec === id ? 'on' : ''}" onclick="manhwaSection='${id}';render()">${label}</button>`;
-  return `<h2>Manhwas 🌙</h2>
-  <div class="chips">${btn('normal', 'Manhwas')}${btn('bl', 'BL 💙')}${btn('adult', '+18 🔞')}</div>
-  ${sec === 'adult' ? '<div class="card">🔞 Sección solo para mayores de edad. Las portadas se tapan hasta que confirmes.</div>' : ''}
-  ${isCreator() ? `<button class="gold" onclick="go('uploadManhwa')">⬆️ Subir manhwa (solo creadora)</button>` : ''}
-  <h3>Recomendados</h3><div class="grid">${list.map(m => workCard(m, 'manhwa')).join('') || '<div class="empty">Todavía no hay manhwas aquí 🥹</div>'}</div>`;
+function renderRichText(text){
+ const m=String(text||'').match(/^\[sticker:([^:]+):([^\]]+)\]$/);
+ if(m)return stickerSentHtml(m[1],m[2]);
+ return esc(text).replace(/\n/g,'<br>');
 }
-function vCommunity() {
-  return `<h2>Comunidad 💬</h2>
-  ${me ? `<div class="card"><textarea id="postText" rows="2" placeholder="Promociona tu obra o saluda…"></textarea>
-    <div class="row"><button class="primary" onclick="publishPost()">Publicar</button>
-    <button onclick="stickerPicker(t=>{document.getElementById('postText').value+=t})">🦄 Stickers</button></div></div>` : ''}
-  <div class="card"><h3>🏆 Concursos</h3>
-    ${S.contests.map(c => `<div class="kv"><span>${esc(c.title)} · premio ${c.prize} 🪙</span><span class="meta">${c.entries.length} obras</span></div>`).join('') || '<p class="small">Sin concursos por ahora</p>'}
-    ${isCreator() ? `<input id="contestTitle" placeholder="Título del concurso"><button class="gold" onclick="createContest()">Crear concurso (solo tú)</button>` : ''}
-  </div>
-  ${S.posts.slice().reverse().map(p => `<div class="card"><div class="row">${avatarHtml(user(p.author))}<div><b>${nameHtml(p.author)}</b><div class="meta">@${esc(p.author)}</div></div></div>
-    <p style="margin:.6rem 0">${esc(p.text)}</p>
-    ${(p.replies || []).map(r => `<p class="small">↳ <b>${nameHtml(r.author)}:</b> ${esc(r.text)}</p>`).join('')}
-    ${me ? `<div class="row"><input id="reply-${p.id}" placeholder="Responder…" style="flex:1"><button onclick="replyPost('${p.id}')">Enviar</button></div>` : ''}
-  </div>`).join('') || '<div class="empty">Sé la primera en publicar 🐱</div>'}`;
+function commentBar(sendFn,stickerFn,placeholder,id){
+ return `<div class="comment-bar"><input id="${id}" placeholder="${placeholder}" onkeydown="if(event.key==='Enter')${sendFn}">
+ <button class="icon-btn" aria-label="Stickers" onclick="${stickerFn}">🦄</button>
+ <button class="primary icon-btn" aria-label="Enviar" onclick="${sendFn}">➤</button></div>`;
 }
-function vAuthors() {
-  const authors = S.users.filter(u => S.stories.some(s => s.author === u.username) || S.manhwas.some(m => m.author === u.username));
-  return `<h2>Autoras ✍️</h2>${authors.map(u => `<div class="card row" onclick="go('profile',{username:'${u.username}'})">
-    ${avatarHtml(u)}<div style="flex:1"><b>${nameHtml(u)}</b><div class="meta">@${esc(u.username)} · ${S.stories.filter(s => s.author === u.username).length} obras · ${S.users.filter(x => (x.following || []).includes(u.username)).length} seguidoras</div></div></div>`).join('') || '<div class="empty">Aún no hay autoras con obras</div>'}`;
+function vCommunity(){
+ const posts=S.posts.filter(p=>!isBlocked(p.author)).slice().reverse();
+ return `<h2>Comunidad 💬</h2>
+ ${me?`<div class="card"><div class="row">${avatarHtml(me)}<b>${nameHtml(me)}</b></div>
+ <textarea id="postText" rows="3" placeholder="Promociona tu obra, pide recomendaciones o saluda…"></textarea>
+ <div class="row"><button class="primary" onclick="publishPost()">Publicar</button>
+ <button onclick="stickerPicker(t=>publishPost(t))">🦄 Stickers</button></div></div>`:loginPrompt('publicar en Comunidad')}
+ <div class="card"><h3>🏆 Concursos de autoras</h3>
+ ${S.contests.map(c=>`<div style="padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.09)"><b>${esc(c.title)}</b>
+  <div class="meta">Tema: ${esc(c.theme||'Libre')} · Premio ${c.prize} 🪙 · ${c.closed?'Cerrado':'Abierto'}</div>
+  ${c.entries.map(e=>{const s=S.stories.find(x=>x.id===e.storyId);return s?`<div class="kv"><span>${esc(s.title)} <span class="meta">por ${nameHtml(s.author)}</span></span><span class="row"><span class="meta">${e.votes.length} votos</span>${me&&!c.closed?`<button onclick="voteContest('${c.id}','${s.id}')">Votar</button>`:''}</span></div>`:''}).join('')}
+  ${me&&!c.closed?`<div class="row" style="margin-top:.5rem"><select id="contestStory-${c.id}" style="flex:1;margin:0">${S.stories.filter(s=>s.author===me.username).map(s=>`<option value="${s.id}">${esc(s.title)}</option>`).join('')||'<option value="">Primero publica una obra</option>'}</select>
+  <button onclick="enterContest('${c.id}')">Inscribir mi obra</button></div>`:''}
+  ${isCreator()&&!c.closed?`<button class="gold" style="margin-top:.5rem" onclick="closeContest('${c.id}')">Cerrar y premiar ganadora</button>`:''}
+  ${c.winner?`<p class="small">👑 Ganadora: ${esc(c.winner)}</p>`:''}</div>`).join('')||'<p class="small">Sin concursos por ahora. La creadora avisará cuando haya uno.</p>'}
+ ${isCreator()?`<h3>Crear concurso (solo tú)</h3><input id="contestTitle" placeholder="Título"><input id="contestTheme" placeholder="Tema">
+ <div class="row"><input id="contestPrize" type="number" value="200" style="flex:1;margin:0"><button class="gold" onclick="createContest()">Crear concurso</button></div>`:''}
+ </div>
+ <h3>Muro de la comunidad</h3>${posts.map(postHtml).join('')||'<div class="empty"><span class="big-ic">💬</span>Sé la primera en publicar.</div>'}`;
 }
-function vProfile(username) {
-  const u = user(username); if (!u) return '<div class="empty">No existe</div>';
-  const works = S.stories.filter(s => s.author === username);
-  const manhwas = S.manhwas.filter(m => m.author === username);
-  const following = me && (me.following || []).includes(username);
-  return `<div class="card" style="text-align:center">${avatarHtml(u, true)}
-    <h2>${nameHtml(u)}</h2><div class="meta">@${esc(u.username)}${u.username === CREATOR ? ' · 👑 Creadora de NekoChat' : ''}${u.official ? ' · Cuenta oficial' : ''}</div>
-    <div class="row" style="justify-content:center;margin:.6rem 0"><span>Seguidos <b>${(u.following || []).length}</b></span><span>Seguidores <b>${S.users.filter(x => (x.following || []).includes(username)).length}</b></span></div>
-    ${me && me.username !== username ? `<button class="primary" onclick="toggleFollow('${username}')">${following ? 'Siguiendo ✓' : 'Seguir'}</button>
-    <button onclick="openDm('${username}')">💬 Mensaje</button>` : ''}
-  </div>
-  <h3>Trabajos</h3><div class="grid">${works.map(s => workCard(s, 'story')).join('')}${manhwas.map(m => workCard(m, 'manhwa')).join('') || ''}</div>
-  ${!works.length && !manhwas.length ? '<div class="empty">Todavía no publica obras</div>' : ''}`;
+function vAuthors(){
+ const authors=S.users.filter(u=>(S.stories.some(s=>s.author===u.username)||S.manhwas.some(m=>m.author===u.username))&&!isBlocked(u.username));
+ return `<h2>Autoras ✍️</h2><p class="small">Solo aparecen autoras con obras publicadas.</p>
+ ${authors.map(u=>`<div class="card row" onclick="go('profile',{username:'${u.username}'})">${avatarHtml(u)}
+ <div class="grow"><b>${nameHtml(u)}</b><div class="meta">@${esc(u.username)}${u.username===CREATOR?' · 👑 Creadora':''}${u.official?' · Cuenta oficial':''}</div>
+ <div class="meta">${S.stories.filter(s=>s.author===u.username).length} chat stories · ${S.manhwas.filter(m=>m.author===u.username).length} manhwas · ${followersOf(u.username)} seguidoras</div></div><span>›</span></div>`).join('')||'<div class="empty">Aún no hay autoras con obras</div>'}`;
 }
-
-function openWork(kind, id) { go('work', {kind, id}); }
-function getWork(kind, id) { return (kind === 'story' ? S.stories : S.manhwas).find(w => w.id === id); }
-function vWork(kind, id) {
-  const w = getWork(kind, id); if (!w) return '<div class="empty">Obra no encontrada</div>';
-  const liked = me && (w.likes || []).includes(me.username);
-  const fav = me && (me.favorites || []).includes(id);
-  return `<button class="ghost" onclick="go('${kind === 'story' ? 'discover' : 'manhwas'}')">← Volver</button>
-  <div class="card"><div class="cover" style="height:190px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:4.5rem;background:${esc(w.cover || '#4b2a7a')};overflow:hidden">${w.coverImg ? `<img src="${w.coverImg}" style="width:100%;height:100%;object-fit:cover">` : esc(w.icon || '🐱')}</div>
-  <h2>${esc(w.title)}</h2><div class="meta">por <a href="#" onclick="go('profile',{username:'${w.author}'});return false" style="color:var(--pink2)">${nameHtml(w.author)}</a> · ❤️ ${(w.likes || []).length} · 👀 ${w.views || 0}${w.status ? ' · ' + esc(w.status) : ''}</div>
-  ${genreTags(w)}<p style="margin:.7rem 0">${esc(w.synopsis || '')}</p>
-  <div class="row"><button class="primary" onclick="readChapter('${kind}','${id}',0)">▶ Leer ahora · Cap. 1</button>
-  <button onclick="toggleLike('${kind}','${id}')">${liked ? '❤️ Te gusta' : '🤍 Me gusta'}</button>
-  <button onclick="toggleFav('${id}')">${fav ? '⭐ Favorita' : '☆ Favorita'}</button>
-  <button onclick="reportWork('${kind}','${id}')">🚩 Reportar</button></div></div>
-  <h3>Capítulos</h3>${w.chapters.map((c, i) => `<div class="card row" onclick="readChapter('${kind}','${id}',${i})"><b style="flex:1">${esc(c.title)}</b><span>›</span></div>`).join('')}
-  <h3>Comentarios</h3>
-  ${S.comments.filter(c => c.workId === id).map(c => `<div class="card"><b>${nameHtml(c.author)}</b><p>${esc(c.text)}</p></div>`).join('') || '<p class="small">Sin comentarios todavía</p>'}
-  ${me ? `<div class="row"><input id="commentText" placeholder="Di algo…" style="flex:1">
-    <button onclick="stickerPicker(t=>sendComment('${id}',t))">🦄</button>
-    <button class="primary" onclick="sendComment('${id}')">Enviar</button></div>` : '<p class="small">Crea tu cuenta para comentar</p>'}`;
+function vProfile(username){
+ const u=user(username);if(!u)return '<div class="empty">Esa cuenta no existe 🥹</div>';
+ const works=S.stories.filter(s=>s.author===username),manhwas=S.manhwas.filter(m=>m.author===username);
+ const moments=S.posts.filter(p=>p.author===username).slice().reverse();
+ const following=me&&(me.following||[]).includes(username);
+ const likes=works.reduce((a,s)=>a+(s.likes||[]).length,0)+manhwas.reduce((a,m)=>a+(m.likes||[]).length,0);
+ const fanLevel=followersOf(username)>=100?'⭐⭐⭐ Fan legendaria':followersOf(username)>=20?'⭐⭐ Fan fiel':'⭐ Fan nueva';
+ const bannerCls=u.banner?' banner-'+u.banner:'';
+ return `<button class="back-arrow" onclick="historyBack()" aria-label="Volver">←</button>
+ <div class="banner${bannerCls}">${u.bannerImg?`<img src="${u.bannerImg}" alt="Banner de ${esc(u.name)}">`:''}</div>
+ <section class="card profile-head">${avatarHtml(u,'big')}
+ <h2>${nameHtml(u)}</h2><div class="meta">@${esc(u.username)}${u.username===CREATOR?' · 👑 Creadora de NekoChat':''}${u.official?' · Cuenta oficial 🐱':''}</div>
+ ${u.bio?`<p style="margin:.55rem 0;line-height:1.45">${esc(u.bio)}</p>`:''}
+ <div class="stat-row"><div class="stat"><b>${(u.following||[]).length}</b><span class="meta">Seguidos</span></div>
+ <div class="stat"><b>${followersOf(username)}</b><span class="meta">Seguidores</span></div>
+ <div class="stat"><b>❤️ ${likes}</b><span class="meta">Me gusta</span></div></div>
+ <div class="card" style="margin:.4rem 0"><b>Nivel de fan</b><div class="meta">${fanLevel} · Grupo de fans al llegar a 100 seguidoras (${followersOf(username)}/100)</div>
+ <div class="progress"><i style="width:${Math.min(100,followersOf(username))}%"></i></div>
+ ${followersOf(username)>=100?`<button class="primary" style="margin-top:.6rem" onclick="go('fangroup',{username:'${username}'})">Entrar al grupo de fans</button>`:''}</div>
+ ${me&&me.username!==username?`<div class="row" style="justify-content:center"><button class="primary" onclick="toggleFollow('${username}')">${following?'Siguiendo ✓':'Seguir'}</button>
+ <button onclick="openDm('${username}')">💬 Mensaje</button><button onclick="toggleBlock('${username}')">${isBlocked(username)?'Desbloquear':'🚫 Bloquear'}</button>
+ <button onclick="reportItem('user','${username}')">🚩 Reportar</button></div>`:''}
+ ${me&&me.username===username?'<button class="primary" onclick="go(\'settings\')">✏️ Editar mi perfil</button>':''}</section>
+ <div class="tabs"><button class="${profileTab==='momentos'?'on':''}" onclick="profileTab='momentos';render()">Momentos</button>
+ <button class="${profileTab==='trabajos'?'on':''}" onclick="profileTab='trabajos';render()">Trabajos</button></div>
+ ${profileTab==='momentos'?(moments.map(postHtml).join('')||'<div class="empty">Sin momentos todavía</div>')
+ :`${works.length?`<h3>💬 Chat Story · ${works.length}</h3><div class="grid">${works.map(s=>workCard(s,'story')).join('')}</div>`:''}
+   ${manhwas.length?`<h3>🌙 Manhwas · ${manhwas.length}</h3><div class="grid">${manhwas.map(m=>workCard(m,'manhwa')).join('')}</div>`:''}
+   ${!works.length&&!manhwas.length?'<div class="empty">Todavía no publica obras</div>':''}`}`;
 }
-function readChapter(kind, id, idx) {
-  const w = getWork(kind, id); if (!w || !w.chapters[idx]) return;
-  w.views = (w.views || 0) + 1;
-  if (me) { me.progress = me.progress || {}; me.progress[kind + ':' + id] = Math.max(me.progress[kind + ':' + id] || 0, idx); me.streak = me.streak || 0; }
-  save(); go('reader', {kind, id, idx});
+function historyBack(){go(view.from||'discover')}
+function vFanGroup(username){
+ const u=user(username);if(!u||followersOf(username)<100)return '<div class="empty">El grupo de fans se abre a las 100 seguidoras 🥹</div>';
+ const msgs=S.fanMessages.filter(m=>m.group===username);
+ return `<button class="back-arrow" onclick="go('profile',{username:'${username}'})">←</button><h2>💗 Grupo de fans de ${nameHtml(u)}</h2>
+ <div class="chat">${msgs.map(m=>`<div class="msg-row ${me&&m.author===me.username?'right':'left'}">${avatarHtml(user(m.author))}<div class="msg ${me&&m.author===me.username?'right':'left'}"><div class="who">${nameHtml(m.author)}</div>${renderRichText(m.text)}</div></div>`).join('')||'<div class="empty">Saluda al grupo 🐱</div>'}</div>
+ ${me?commentBar(`sendFanMessage('${username}')`,`stickerPicker(t=>sendFanMessage('${username}',t))`,'Di algo…','fanText'):loginPrompt('escribir en el grupo')}`;
 }
-function vReader(kind, id, idx) {
-  const w = getWork(kind, id); const c = w && w.chapters[idx];
-  if (!c) return '<div class="empty">Capítulo no encontrado</div>';
-  const next = idx + 1 < w.chapters.length
-    ? `<button class="primary" style="width:100%;padding:1rem" onclick="readChapter('${kind}','${id}',${idx + 1})">Siguiente capítulo →</button>`
-    : '<div class="empty">Este es el último capítulo por ahora 🐱</div>';
-  const bar = `<div class="card row"><button onclick="toggleLike('${kind}','${id}')">❤️ ${(w.likes || []).length}</button>
-    <button onclick="go('work',{kind:'${kind}',id:'${id}'})">💬 Comentarios</button>
-    <button onclick="gift('${kind}','${id}')">🎁 Regalo 10 🪙</button></div>${next}`;
-  if (kind === 'manhwa') {
-    const body = c.pdf
-      ? `<div class="reader"><iframe src="${c.pdf}"></iframe></div>`
-      : `<div class="reader">${(c.pages || []).map(p => `<img src="${p}">`).join('')}</div>`;
-    return `<button class="ghost" onclick="go('work',{kind:'manhwa',id:'${id}'})">← ${esc(w.title)}</button><h2>${esc(c.title)}</h2>${body}${bar}`;
+function sendFanMessage(group,sticker){const text=sticker||document.getElementById('fanText').value.trim();if(!text)return;S.fanMessages.push({id:uid(),group,author:me.username,text,at:Date.now()});save();render()}
+/* ---------- Página de obra y lectores ---------- */
+function openWork(kind,id){go('work',{kind,id,from:view.name})}
+function getWork(kind,id){return (kind==='story'?S.stories:S.manhwas).find(w=>w.id===id)}
+function vWork(kind,id){
+ const w=getWork(kind,id);if(!w)return '<div class="empty">Obra no encontrada 🥹</div>';
+ if(w.adult&&(!me||!adultConfirmed))return `<button class="back-arrow" onclick="go('manhwas')">←</button><div class="empty"><span class="big-ic">🔞</span>Este manhwa es +18.<br>${me?'Confirma tu mayoría de edad en el apartado +18 para verlo.':'Como invitada no puedes verlo. Crea tu cuenta.'}<br><br><button class="primary" onclick="manhwaSection='adult';go('manhwas')">Ir al apartado +18</button></div>`;
+ const liked=me&&(w.likes||[]).includes(me.username),fav=me&&(me.favorites||[]).includes(id);
+ const following=me&&(me.following||[]).includes(w.author);
+ const comments=S.comments.filter(c=>c.workId===id&&!isBlocked(c.author));
+ const related=(kind==='story'?S.stories:S.manhwas).filter(x=>x.id!==id&&(x.genres||[]).some(g=>(w.genres||[]).includes(g))&&!x.adult).slice(0,4);
+ return `<button class="back-arrow" onclick="go('${kind==='story'?'discover':'manhwas'}')" aria-label="Volver">←</button>
+ <section class="card" style="padding:0;overflow:hidden"><div class="cover" style="height:230px">${coverArt(w)}<div class="cover-title" style="font-size:1.45rem">${esc(w.title)}</div></div>
+ <div style="padding:1rem"><h2>${esc(w.title)}</h2>
+ <div class="meta">por <a href="#" onclick="go('profile',{username:'${w.author}'});return false">${nameHtml(w.author)}</a> · ❤️ ${(w.likes||[]).length} · 👀 ${w.views||0} · 🎁 ${w.gifts||0}${w.status?' · '+esc(w.status):''} · ⭐ ${w.rating?Number(w.rating).toFixed(1):'—'}</div>
+ ${genreTags(w)}<p style="margin:.75rem 0;line-height:1.55">${esc(w.synopsis||'Sin sinopsis todavía.')}</p>
+ <div class="row"><button class="primary" onclick="readChapter('${kind}','${id}',0)">▶ Leer ahora · Cap. 1</button>
+ <button onclick="toggleFollow('${w.author}')">${following?'Siguiendo ✓':'Seguir autora'}</button>
+ <button onclick="toggleLike('${kind}','${id}')">${liked?'❤️ Te gusta':'🤍 Me gusta'}</button>
+ <button onclick="toggleFav('${id}')">${fav?'⭐ Favorita':'☆ Favorita'}</button>
+ <button onclick="giftMenu('${kind}','${id}')">🎁 Regalos</button>
+ <button onclick="reportItem('${kind}','${id}')">🚩 Reportar</button></div></div></section>
+ <div class="row"><h3 class="grow">Capítulos · ${w.chapters.length}</h3>
+ <button onclick="reverseChapters('${kind}','${id}')">Primero / Último</button></div>
+ ${w.chapters.map((c,i)=>`<div class="card row" onclick="readChapter('${kind}','${id}',${i})"><b class="grow">${esc(c.title)}${c.scheduledAt&&c.scheduledAt>Date.now()?' <span class="tag">Programado 📅</span>':''}</b>
+ <button onclick="event.stopPropagation();downloadChapter('${kind}','${id}',${i})">⬇️</button><span>›</span></div>`).join('')||'<div class="empty">Sin capítulos todavía</div>'}
+ <h3>💬 Comentarios destacados</h3>
+ ${comments.slice().reverse().map(c=>`<div class="card"><div class="row">${avatarHtml(user(c.author))}<div><b>${nameHtml(c.author)}</b><div class="meta">@${esc(c.author)}</div></div></div>
+ <div style="margin-top:.55rem;line-height:1.5">${renderRichText(c.text)}</div>
+ <div class="row" style="margin-top:.5rem"><button onclick="likeComment('${c.id}')">❤️ ${(c.likes||[]).length}</button><button onclick="reportItem('comment','${c.id}')">🚩 Reportar</button></div></div>`).join('')||'<p class="small">Sin comentarios todavía. Sé la primera 🐱</p>'}
+ ${me?commentBar(`sendComment('${id}')`,`stickerPicker(t=>sendComment('${id}',t))`,'Di algo…','commentText'):'<p class="small">Crea tu cuenta para comentar.</p>'}
+ ${related.length?`<h3>También te puede gustar</h3><div class="grid">${related.map(x=>workCard(x,kind)).join('')}</div>`:''}`;
+}
+function reverseChapters(kind,id){const w=getWork(kind,id);w.chapters.reverse();save();render()}
+function likeComment(id){if(needLogin())return;const c=S.comments.find(x=>x.id===id);c.likes=c.likes||[];const i=c.likes.indexOf(me.username);if(i>=0)c.likes.splice(i,1);else c.likes.push(me.username);save();render()}
+function markRead(kind,id,idx,total){
+ if(!me)return;me.progress=me.progress||{};
+ const done=idx>=total-1;
+ me.progress[kind+':'+id]=done?total:Math.max(me.progress[kind+':'+id]||0,idx);
+ me.streakDays=me.streakDays||[];if(!me.streakDays.includes(todayKey()))me.streakDays.push(todayKey());
+}
+function readChapter(kind,id,idx){
+ const w=getWork(kind,id);if(!w||!w.chapters[idx])return;
+ const c=w.chapters[idx];
+ if(c.scheduledAt&&c.scheduledAt>Date.now()&&(!me||w.author!==me.username)){toast('Este capítulo está programado 📅');return}
+ w.views=(w.views||0)+1;markRead(kind,id,idx,w.chapters.length);save();
+ readerState={kind,id,idx,shown:kind==='story'?Math.min(3,c.messages.length):0,phoneDone:false,topHidden:false};
+ go('reader',{kind,id,idx});
+}
+function charOf(w,name){return (w.characters||[]).find(c=>c.name.toLowerCase()===String(name).toLowerCase())}
+function messageHtml(w,m){
+ if(m.side==='narr')return `<div class="msg narr">${m.img?`<img src="${m.img}" alt="">`:''}${esc(m.text)}${m.caption?`<div class="caption">${esc(m.caption)}</div>`:''}</div>`;
+ const ch=charOf(w,m.who);
+ const color=m.color||ch?.color||(m.side==='right'?'#ff5fa2':'#3f2070');
+ const look=ch?.look||defaultLook();
+ return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar">${chibiSvg(look)}</div></div></div>
+ <div class="msg ${m.side==='right'?'right':'left'}" style="--bubble:${color};background:${color}"><div class="who">${esc(m.who)}</div>
+ ${m.img?`<img src="${m.img}" alt="${esc(m.caption||'Foto de la historia')}">`:''}${esc(m.text)}${m.caption?`<div class="caption">${esc(m.caption)}</div>`:''}</div></div>`;
+}
+function endOfChapterHtml(kind,id,idx){
+ const w=getWork(kind,id),c=w.chapters[idx];
+ const liked=me&&(w.likes||[]).includes(me.username),following=me&&(me.following||[]).includes(w.author);
+ const poll=c.poll?`<div class="end-bar"><h3>🗳️ ${esc(c.poll.q)}</h3>${c.poll.options.map((o,i)=>{const votes=Object.values(c.poll.votes||{}).filter(v=>v===i).length;const total=Object.keys(c.poll.votes||{}).length;const pct=total?Math.round(votes/total*100):0;
+  return `<button class="poll-opt" style="--pct:${pct}%" onclick="votePoll('${kind}','${id}',${idx},${i})"><i></i><span>${esc(o)} · ${votes} votos (${pct}%)</span></button>`}).join('')}</div>`:'';
+ const next=idx+1<w.chapters.length
+  ?`<button class="primary" style="width:100%;padding:1.05rem;font-size:1.05rem" onclick="readChapter('${kind}','${id}',${idx+1})">Siguiente capítulo →</button>`
+  :'<div class="empty">Este es el último capítulo por ahora 🐱</div>';
+ return `${poll}<div class="end-bar"><h3>¿Te gustó el capítulo?</h3><div class="end-actions">
+ <button onclick="toggleLike('${kind}','${id}')">${liked?'❤️ Te gusta':'🤍 Me gusta'} · ${(w.likes||[]).length}</button>
+ <button onclick="toggleFollow('${w.author}')">${following?'Siguiendo ✓':'Seguir autora'}</button>
+ <button onclick="giftMenu('${kind}','${id}')">🎁 Regalos</button>
+ <button onclick="voteWork('${kind}','${id}')">🗳️ Votar · ${w.votes||0}</button>
+ <button onclick="go('work',{kind:'${kind}',id:'${id}'})">💬 Comentarios</button>
+ <button onclick="downloadChapter('${kind}','${id}',${idx})">⬇️ Descargar</button></div>
+ ${me?commentBar(`sendComment('${id}',null,true)`,`stickerPicker(t=>sendComment('${id}',t,true))`,'Di algo…','commentText'):''}</div>${next}`;
+}
+function votePoll(kind,id,idx,opt){if(needLogin())return;const c=getWork(kind,id).chapters[idx];c.poll.votes=c.poll.votes||{};c.poll.votes[me.username]=opt;save();render();toast('Voto guardado 🗳️')}
+function voteWork(kind,id){if(needLogin())return;const w=getWork(kind,id);w.voters=w.voters||[];if(w.voters.includes(me.username))return toast('Ya votaste por esta obra 🐱');w.voters.push(me.username);w.votes=(w.votes||0)+1;save();render()}
+function vReader(kind,id,idx){
+ const w=getWork(kind,id),c=w&&w.chapters[idx];
+ if(!c)return '<div class="empty">Capítulo no encontrado 🥹</div>';
+ if(!readerState||readerState.id!==id||readerState.idx!==idx)readerState={kind,id,idx,shown:kind==='story'?Math.min(3,c.messages.length):0,phoneDone:false};
+ const rs=me?.reading||{brightness:1,font:16,bg:'normal'};
+ const bg=rs.bg==='negro'?'#000':rs.bg==='sepia'?'linear-gradient(180deg,#3a2a1c,#241a10)':rs.bg==='noche'?'linear-gradient(180deg,#120626,#070213)':'linear-gradient(180deg,#2a1245,#1c0a33)';
+ if(kind==='manhwa')return vManhwaReader(w,c,idx,bg,rs);
+ const msgs=c.messages||[];
+ const phoneMsgs=msgs.filter(m=>m.mode==='phone');
+ const firstPhone=msgs.findIndex(m=>m.mode==='phone');
+ const shown=Math.min(readerState.shown,msgs.length);
+ const visible=msgs.slice(0,shown).filter(m=>m.mode!=='phone');
+ const phoneReady=firstPhone>=0&&shown>firstPhone&&!readerState.phoneDone;
+ const finished=shown>=msgs.length&&(!phoneMsgs.length||readerState.phoneDone);
+ return `<section class="reader-screen" style="--reader-bg:${bg};--reader-bright:${rs.brightness};--reader-font:${rs.font}px" onclick="readerTap(event)">
+ <div class="reader-top ${readerState.topHidden?'hidden':''}">
+  <button class="icon-btn" onclick="event.stopPropagation();go('work',{kind:'story',id:'${id}'})" aria-label="Volver">←</button>
+  <div class="grow"><b>${esc(w.title)}</b><div class="meta">${esc(c.title)}</div></div>
+  <button class="icon-btn" onclick="event.stopPropagation();speakChapter()" aria-label="Leer en voz alta">🔊</button>
+  <button class="icon-btn" onclick="event.stopPropagation();go('settings')" aria-label="Ajustes de lectura">🌙</button></div>
+ <div class="reader-body">
+  <div class="scene-head"><div class="scene-art">${coverArt(w)}</div><h2>${esc(c.title)}</h2><p class="small">En persona · toca para seguir</p></div>
+  <div class="chat">${visible.map(m=>messageHtml(w,m)).join('')}</div>
+  ${phoneReady?`<button class="phone-notif" onclick="event.stopPropagation();openPhone()">📱 <span><b>${phoneMsgs.length} mensajes nuevos</b><br><span class="meta">Toca para abrir el teléfono</span></span></button>`:''}
+  ${!finished&&shown<msgs.length?'<div class="tap-pill">Toca para seguir ↓</div>':''}
+  ${finished?endOfChapterHtml(kind,id,idx):''}
+ </div></section>${phoneState?phoneWindowHtml(w,phoneMsgs):''}`;
+}
+function readerTap(e){
+ if(e.target.closest('button,input,textarea,select,a,.end-bar,.comment-bar'))return;
+ const w=getWork(view.kind,view.id),c=w.chapters[view.idx];
+ if(readerState.shown<c.messages.length){readerState.shown++;render();
+  requestAnimationFrame(()=>{const el=document.querySelector('.reader-screen');if(el)el.scrollTop=el.scrollHeight});}
+}
+function openPhone(){phoneState={shown:0,typing:true};render();advancePhone()}
+function phoneParticipants(w,msgs){
+ const names=[...new Set(msgs.map(m=>m.who).filter(n=>n.toLowerCase()!=='yo'))];
+ return names.length?names:['Luna'];
+}
+function phoneWindowHtml(w,msgs){
+ const names=phoneParticipants(w,msgs);
+ const shown=msgs.slice(0,phoneState.shown);
+ return `<section class="phone-window" aria-label="Teléfono de la historia">
+ <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar">${chibiSvg(ch?.look||defaultLook())}</div></div>`}).join('')}
+ <div class="grow"><b>${esc(names.join(', '))}</b><div class="meta">${names.length>1?'Grupo':'En línea'} · mensajes por teléfono</div></div>
+ <button class="icon-btn" onclick="closePhone()" aria-label="Cerrar teléfono">✕</button></div>
+ <div class="phone-chat">${shown.map(m=>messageHtml(w,m)).join('')}
+ ${phoneState.typing?'<div class="typing"><i></i><i></i><i></i></div>':''}
+ ${!phoneState.typing&&phoneState.shown>=msgs.length?'<button class="primary" onclick="closePhone()">Seguir leyendo →</button>':''}</div></section>`;
+}
+function advancePhone(){
+ const w=getWork(view.kind,view.id),msgs=w.chapters[view.idx].messages.filter(m=>m.mode==='phone');
+ if(!phoneState)return;
+ if(phoneState.shown>=msgs.length){phoneState.typing=false;render();return}
+ phoneState.typing=true;render();
+ setTimeout(()=>{if(!phoneState)return;phoneState.shown++;phoneState.typing=phoneState.shown<msgs.length;render();
+  const el=document.querySelector('.phone-chat');if(el)el.scrollTop=el.scrollHeight;
+  if(phoneState.shown<msgs.length)setTimeout(advancePhone,650)},850);
+}
+function closePhone(){phoneState=null;if(readerState){readerState.phoneDone=true;const w=getWork(view.kind,view.id);readerState.shown=w.chapters[view.idx].messages.length}render()}
+let speaking=false;
+function speakChapter(){
+ if(!('speechSynthesis' in window))return toast('Este navegador no puede leer en voz alta 🥹');
+ if(speaking){speechSynthesis.cancel();speaking=false;return toast('Lectura detenida 🔊')}
+ const w=getWork(view.kind,view.id),c=w.chapters[view.idx];
+ const text=c.messages.map(m=>m.side==='narr'?m.text:`${m.who} dice: ${m.text}`).join('. ');
+ const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=me?.reading?.speed||1;
+ u.onend=()=>{speaking=false};speaking=true;speechSynthesis.speak(u);toast('Leyendo en voz alta 🔊 Toca otra vez para detener');
+}
+/* Manhwa: lector continuo, pantalla completa, sin bloques de carga */
+function pageSegments(page){
+ const removals=(page.removals||[]).slice().sort((a,b)=>a.y0-b.y0);
+ const segs=[];let cur=0;
+ for(const r of removals){if(r.y0>cur)segs.push([cur,r.y0]);cur=Math.max(cur,r.y1)}
+ if(cur<1)segs.push([cur,1]);
+ return segs.length?segs:[[0,1]];
+}
+function manhwaPageHtml(page){
+ const ratio=page.ratio||1.45;
+ if(!(page.removals||[]).length)return `<div class="manhwa-page"><img src="${page.src}" alt="Página del manhwa" loading="eager"></div>`;
+ return pageSegments(page).map(([y0,y1])=>`<div class="page-segment" style="aspect-ratio:1/${Math.max(.05,(y1-y0)*ratio)}">
+ <img src="${page.src}" alt="Página del manhwa" style="top:${-y0/(y1-y0)*100}%;height:${100/(y1-y0)}%"></div>`).join('');
+}
+function vManhwaReader(w,c,idx,bg,rs){
+ const pages=c.pages||[];
+ const body=c.pdf&&!pages.length
+  ?`<iframe class="pdf-frame" src="${c.pdf}" title="${esc(c.title)}"></iframe>`
+  :`<div class="manhwa-pages">${pages.map(manhwaPageHtml).join('')||'<div class="loading-pages">Este capítulo no tiene páginas todavía 🥹</div>'}
+    <div class="manhwa-end">${endOfChapterHtml('manhwa',w.id,idx)}</div></div>`;
+ return `<section class="manhwa-reader" onscroll="manhwaScroll(this)">
+ <div class="reader-top ${readerState.topHidden?'hidden':''}" id="manhwaTop">
+  <button class="icon-btn" onclick="go('work',{kind:'manhwa',id:'${w.id}'})" aria-label="Volver">←</button>
+  <div class="grow"><b>${esc(w.title)}</b><div class="meta">${esc(c.title)} · baja para seguir leyendo</div></div>
+  <button class="icon-btn" onclick="toggleReaderTop()" aria-label="Mostrar u ocultar menú">☰</button></div>
+ ${body}</section>`;
+}
+let manhwaLastY=0;
+function manhwaScroll(el){const y=el.scrollTop;const top=document.getElementById('manhwaTop');if(!top)return;
+ if(y>manhwaLastY+24&&y>140)top.classList.add('hidden');else if(y<manhwaLastY-24)top.classList.remove('hidden');manhwaLastY=y}
+function toggleReaderTop(){document.getElementById('manhwaTop')?.classList.toggle('hidden')}
+/* ---------- Crear / Área de Escritura / Subir manhwa ---------- */
+function genrePicker(selected){
+ return `<label>Géneros (puedes poner varios)</label><div class="chips wrap">
+ ${GENRES.map(g=>`<button type="button" class="genre-chip ${selected.includes(g)?'on':''}" data-g="${g}" onclick="this.classList.toggle('on');draftDirty()">${g} ✓</button>`).join('')}</div>`;
+}
+const pickedGenres=()=>[...document.querySelectorAll('.genre-chip.on')].map(b=>b.dataset.g);
+function blankDraft(){return{title:'',synopsis:'',icon:'🐱',genres:['Romance 💗'],updateDay:'Sábado',schedule:'',
+ characters:[{name:'Yo',color:'#ff5fa2',look:defaultLook()},{name:'Personaje 2',color:'#7c3aed',look:{...defaultLook(),hair:'#312e81',outfit:'#2563eb'}}],
+ messages:[{who:'Narración',text:'Todo empezó…',side:'narr',mode:'persona'},{who:'Personaje 2',text:'¿Estás despierta? 🥹',side:'left',mode:'phone'},{who:'Yo',text:'Sipi, dime 👀',side:'right',mode:'phone'}],
+ existingId:'',chapterTitle:'Capítulo 1',pollQ:'',savedAt:null}}
+function loadDraft(){
+ if(draft)return draft;
+ try{const raw=localStorage.getItem('nekochat-draft-'+(me?.username||'invitada'));draft=raw?JSON.parse(raw):blankDraft()}catch{draft=blankDraft()}
+ return draft;
+}
+function draftDirty(){
+ if(!draft)return;
+ const get=id=>document.getElementById(id)?.value;
+ if(document.getElementById('stTitle')){draft.title=get('stTitle');draft.synopsis=get('stSyn');draft.icon=get('stIcon');draft.genres=pickedGenres();draft.updateDay=get('stDay');draft.schedule=get('stSchedule');draft.existingId=get('stExisting');draft.chapterTitle=get('stChapter');draft.pollQ=get('stPoll')}
+ draft.savedAt=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+ try{localStorage.setItem('nekochat-draft-'+me.username,JSON.stringify(draft))}catch{}
+ const el=document.getElementById('saveState');if(el)el.textContent='✓ Capítulo guardado · '+draft.savedAt;
+}
+function vCreate(){
+ if(!me)return loginPrompt('crear tu cuentito');
+ loadDraft();
+ const mine=S.stories.filter(s=>s.author===me.username);
+ return `<h2>Crear ✍️</h2>
+ ${isCreator()?`<div class="row"><button class="primary">💬 Chat stories</button><button class="gold" onclick="go('uploadManhwa')">🌙 Manhwas (solo tú)</button></div>`:''}
+ <p style="margin:.6rem 0"><span class="save-state" id="saveState">${draft.savedAt?'✓ Capítulo guardado · '+draft.savedAt:'Guardando…'}</span></p>
+ <section class="card"><label>Título de la obra</label><input id="stTitle" value="${esc(draft.title)}" placeholder="El nombre de tu historia" oninput="draftDirty()">
+ <label>Sinopsis</label><textarea id="stSyn" rows="2" oninput="draftDirty()">${esc(draft.synopsis)}</textarea>
+ ${genrePicker(draft.genres)}
+ <div class="row"><div class="grow"><label>Portada (emoji)</label><input id="stIcon" value="${esc(draft.icon)}" maxlength="4" oninput="draftDirty()"></div>
+ <div class="grow"><label>Actualiza cada</label><select id="stDay" onchange="draftDirty()">${['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].map(d=>`<option ${draft.updateDay===d?'selected':''}>${d}</option>`).join('')}</select></div></div>
+ <label>Publicar en una obra que ya tengo</label><select id="stExisting" onchange="draftDirty()"><option value="">✨ Obra nueva</option>
+ ${mine.map(s=>`<option value="${s.id}" ${draft.existingId===s.id?'selected':''}>${esc(s.title)} (capítulo ${s.chapters.length+1})</option>`).join('')}</select>
+ <label>Título del capítulo</label><input id="stChapter" value="${esc(draft.chapterTitle)}" oninput="draftDirty()">
+ <label>Programar publicación (opcional)</label><input id="stSchedule" type="datetime-local" value="${esc(draft.schedule||'')}" onchange="draftDirty()">
+ <label>Encuesta al final (opcional)</label><input id="stPoll" value="${esc(draft.pollQ||'')}" placeholder="¿Qué crees que pase después?" oninput="draftDirty()"></section>
+ <section class="card"><div class="row"><h3 class="grow">Personajes y color de globo</h3><button onclick="addCharacter()">＋ Personaje</button></div>
+ <div class="char-grid">${draft.characters.map((c,i)=>`<div class="char-card">${avatarHtml({username:'',name:c.name,look:c.look,frame:'escritora'})}
+ <input value="${esc(c.name)}" aria-label="Nombre del personaje" onchange="draft.characters[${i}].name=this.value;draftDirty();render()">
+ <div class="color-dots" style="justify-content:center">${BUBBLE_COLORS.map(col=>`<button class="color-dot ${c.color===col?'on':''}" style="background:${col}" aria-label="Color ${col}" onclick="draft.characters[${i}].color='${col}';draftDirty();render()"></button>`).join('')}</div>
+ <button class="ghost" style="margin-top:.55rem" onclick="dressCharacter(${i})">👗 Vestir personaje</button></div>`).join('')}</div></section>
+ <section class="card"><h3>Mensajes del capítulo</h3><p class="small">En persona se lee a pantalla completa. Por teléfono llega una sola notificación y se abre la ventanita con animación.</p>
+ ${draft.messages.map((m,i)=>`<div class="editor-msg"><div>
+  <div class="row"><select style="flex:1;margin:0" onchange="draft.messages[${i}].who=this.value;draft.messages[${i}].side=this.value==='Narración'?'narr':this.value==='Yo'?'right':'left';draftDirty()">
+   ${['Narración',...draft.characters.map(c=>c.name)].map(n=>`<option ${m.who===n?'selected':''}>${esc(n)}</option>`).join('')}</select>
+  <select style="flex:1;margin:0" onchange="draft.messages[${i}].mode=this.value;draftDirty()">
+   <option value="persona" ${m.mode!=='phone'?'selected':''}>En persona</option><option value="phone" ${m.mode==='phone'?'selected':''}>📱 Por teléfono</option></select></div>
+  <textarea rows="2" style="margin:.5rem 0 0" oninput="draft.messages[${i}].text=this.value;draftDirty()">${esc(m.text)}</textarea>
+  ${m.img?`<img src="${m.img}" style="border-radius:14px;margin-top:.5rem;max-height:220px;object-fit:cover;width:100%">`:''}
+  <div class="row" style="margin-top:.5rem"><label class="ghost" style="border-radius:999px;padding:.55rem 1rem;cursor:pointer;color:var(--text)">🖼️ Foto en el mensaje
+   <input type="file" accept="image/*" hidden onchange="messagePhoto(${i},this)"></label>
+  <input placeholder="Descripción de la foto (opcional)" value="${esc(m.caption||'')}" style="flex:1;margin:0" oninput="draft.messages[${i}].caption=this.value;draftDirty()"></div></div>
+  <div><button class="icon-btn" onclick="moveMessage(${i},-1)">↑</button><button class="icon-btn" onclick="moveMessage(${i},1)">↓</button>
+  <button class="icon-btn danger" onclick="draft.messages.splice(${i},1);draftDirty();render()">✕</button></div></div>`).join('')}
+ <div class="row"><button onclick="addMessage('Narración')">＋ Narración</button><button onclick="addMessage(draft.characters[1]?.name||'Personaje 2')">＋ Mensaje</button>
+ <button onclick="addMessage('Yo','phone')">＋ 📱 Teléfono</button></div></section>
+ <section class="card"><h3>🐱 Luna editora</h3><p class="small" id="lunaOut">Luna revisa tu capítulo y te ayuda con el final de suspenso.</p>
+ <div class="row"><button onclick="lunaHelp()">🐱 Luna, ayúdame</button><button onclick="lunaCover()">🎨 Portada con Luna · 60 🪙</button></div></section>
+ <div class="row"><button class="ghost grow" onclick="draftDirty();toast('Borrador guardado en tu cuenta ✓')">Guardar capítulo</button>
+ <button class="primary grow" style="padding:.9rem" onclick="publishStory()">${draft.schedule?'Programar capítulo 📅':'Publicar obra'}</button></div>
+ <h3 style="margin-top:1.2rem">Mis obras</h3><div class="grid">${mine.map(s=>workCard(s,'story')).join('')||'<div class="empty">Todavía no tienes obras</div>'}</div>`;
+}
+function addCharacter(){draft.characters.push({name:'Personaje '+(draft.characters.length+1),color:BUBBLE_COLORS[draft.characters.length%BUBBLE_COLORS.length],look:{...defaultLook(),hair:['#db2777','#2563eb','#059669','#d97706'][draft.characters.length%4]}});draftDirty();render()}
+function addMessage(who,mode='persona'){draft.messages.push({who,text:'',side:who==='Narración'?'narr':who==='Yo'?'right':'left',mode});draftDirty();render()}
+function moveMessage(i,dir){const j=i+dir;if(j<0||j>=draft.messages.length)return;[draft.messages[i],draft.messages[j]]=[draft.messages[j],draft.messages[i]];draftDirty();render()}
+async function fileToDataUrl(file,max=900,quality=.82){
+ const url=URL.createObjectURL(file);
+ try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url});
+ const scale=Math.min(1,max/Math.max(img.width,img.height));
+ const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+ canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL('image/jpeg',quality)}finally{URL.revokeObjectURL(url)}
+}
+async function messagePhoto(i,input){const f=input.files[0];if(!f)return;draft.messages[i].img=await fileToDataUrl(f,760);draftDirty();render()}
+function lunaHelp(){
+ draftDirty();const msgs=draft.messages.filter(m=>m.text.trim());
+ const out=document.getElementById('lunaOut');
+ if(!msgs.length){out.textContent='🐱 Luna: escribe primero unos mensajes y te ayudo a pulirlos.';return}
+ const phone=msgs.filter(m=>m.mode==='phone').length;
+ out.textContent=`🐱 Luna editora: tienes ${msgs.length} mensajes (${phone} por teléfono). ${draft.genres.length>1?'Bien, pusiste varios géneros: tu obra aparecerá en cada uno. ':''}Consejo: termina con suspenso, como “Y entonces tocaron la puerta…”, para que quieran el siguiente capítulo.`;
+}
+function lunaCover(){
+ if((me.coins||0)<60)return toast('La portada con Luna cuesta 60 🪙 y tienes '+(me.coins||0));
+ me.coins-=60;draft.coverByLuna=true;save();draftDirty();toast('🐱 Luna dibujó tu portada: morado, rosa y destellos');render();
+}
+function publishStory(){
+ draftDirty();
+ const msgs=draft.messages.filter(m=>m.text.trim()||m.img);
+ if(!draft.title.trim()||!msgs.length)return toast('Pon título y al menos un mensaje 🥹');
+ if(!draft.genres.length)return toast('Elige al menos un género');
+ const chapter={id:uid(),title:draft.chapterTitle||'Capítulo 1',messages:JSON.parse(JSON.stringify(msgs)),
+  scheduledAt:draft.schedule?new Date(draft.schedule).getTime():null,
+  poll:draft.pollQ?{q:draft.pollQ,options:['Va a decir la verdad','Va a huir','Alguien los descubre'],votes:{}}:null};
+ let story=S.stories.find(s=>s.id===draft.existingId&&s.author===me.username);
+ if(story){story.chapters.push(chapter);story.characters=JSON.parse(JSON.stringify(draft.characters))}
+ else{story={id:uid(),title:draft.title.trim(),genres:draft.genres.slice(),author:me.username,icon:draft.icon||'🐱',
+  cover:draft.coverByLuna?'linear-gradient(135deg,#7c3aed,#ff5fa2,#ffd166)':'linear-gradient(135deg,#ff8fbf,#7c3aed)',c1:'#ff8fbf',c2:'#7c3aed',
+  synopsis:draft.synopsis.trim(),likes:[],views:0,gifts:0,votes:0,created:Date.now(),updateDay:draft.updateDay,
+  characters:JSON.parse(JSON.stringify(draft.characters)),chapters:[chapter]};
+  S.stories.unshift(story)}
+ me.coins=(me.coins||0)+30;me.points=(me.points||0)+10;
+ S.users.filter(u=>(u.following||[]).includes(me.username)).forEach(u=>notify(u.username,'obras',`📚 ${me.name} publicó “${story.title}”`,{kind:'story',id:story.id}));
+ save();localStorage.removeItem('nekochat-draft-'+me.username);draft=null;
+ toast(chapter.scheduledAt?'Capítulo programado 📅 +30 🪙':'¡Obra publicada! +30 🪙');openWork('story',story.id);
+}
+function vWritingArea(){
+ if(!me)return loginPrompt('entrar a tu Área de Escritura');
+ const mine=S.stories.filter(s=>s.author===me.username);
+ const views=mine.reduce((a,s)=>a+(s.views||0),0),likes=mine.reduce((a,s)=>a+(s.likes||[]).length,0);
+ const comments=S.comments.filter(c=>mine.some(s=>s.id===c.workId)).length;
+ return `<button class="back-arrow" onclick="go('account')" aria-label="Volver">←</button>
+ <h2>✏️ Área de Escritura y Datos</h2>
+ <section class="card"><div class="row">${avatarHtml(me,'big')}<div class="grow"><b>${nameHtml(me)}</b>
+ <div class="meta">${isCreator()?'👑 Creadora · ':''}AUTORA · Nivel ${Math.max(1,Math.floor(likes/10)+1)} · ${followersOf(me.username)} seguidoras</div>
+ <p class="small" style="margin-top:.4rem">Mensaje del día: escribe un poquito hoy, tu historia te espera 🐱</p></div></div></section>
+ <section class="card"><h3>🐱 Mi Editora Luna</h3><p class="small">Luna revisa tus capítulos, te ayuda con portadas y finales de suspenso.</p>
+ <button class="primary" onclick="go('create')">Escribir con Luna</button></section>
+ <section class="card"><h3>📊 Estadísticas de autora</h3>
+ <div class="stat-row"><div class="stat"><b>${views}</b><span class="meta">Vistas</span></div><div class="stat"><b>${likes}</b><span class="meta">Me gusta</span></div><div class="stat"><b>${comments}</b><span class="meta">Comentarios</span></div></div>
+ <div class="kv"><span>Seguidoras</span><b>${followersOf(me.username)}</b></div><div class="kv"><span>Votos en tus obras</span><b>${mine.reduce((a,s)=>a+(s.votes||0),0)}</b></div></section>
+ <section class="card"><h3>Mis áreas temáticas</h3>${[...new Set(mine.flatMap(s=>s.genres||[]))].map(g=>`<span class="tag">${esc(g)}</span>`).join('')||'<p class="small">Publica tu primera obra para ver tus géneros.</p>'}
+ <h3 style="margin-top:1rem">Actividades recomendadas</h3><p class="small">• Termina un capítulo con suspenso<br>• Responde un comentario<br>• Programa tu próximo capítulo</p></section>
+ <section class="card"><h3>💗 Mi grupo de fans</h3><p class="small">${followersOf(me.username)}/100 seguidoras para abrir tu grupo.</p>
+ <div class="progress"><i style="width:${Math.min(100,followersOf(me.username))}%"></i></div>
+ ${followersOf(me.username)>=100?`<button class="primary" style="margin-top:.6rem" onclick="go('fangroup',{username:'${me.username}'})">Entrar a mi grupo</button>`:''}</section>
+ <div class="row"><h3 class="grow">Mis obras · ${mine.length}</h3><button class="primary" onclick="go('create')">＋ Nueva obra</button></div>
+ <p class="small">Likes y comentarios se cuentan por capítulo en cada obra.</p>
+ <div class="grid">${mine.map(s=>workCard(s,'story')).join('')||'<div class="empty"><span class="big-ic">✍️</span>Todavía no tienes obras.<br><br><button class="primary" onclick="go(\'create\')">Crear mi primera obra</button></div>'}</div>
+ ${isCreator()?`<h3>Mis manhwas subidos</h3><div class="grid">${S.manhwas.map(m=>workCard(m,'manhwa')).join('')||'<div class="empty">Ninguno todavía</div>'}</div>`:''}`;
+}
+/* Subir manhwa + editor quitar panel */
+let uploadPages=[];
+function vUploadManhwa(){
+ if(!isCreator())return '<div class="empty"><span class="big-ic">👑</span>Solo la creadora sube manhwas. Las autoras crean chat stories.</div>';
+ return `<button class="back-arrow" onclick="go('manhwas')" aria-label="Volver">←</button><h2>Subir manhwa 👑</h2>
+ <section class="card"><label>Título (mismo título = mismo manhwa, nuevo capítulo)</label><input id="mhTitle">
+ <label>Capítulo</label><input id="mhChapter" value="Capítulo 1">
+ <label>Sinopsis</label><textarea id="mhSyn" rows="2"></textarea>
+ ${genrePicker(['Romance 💗'])}
+ <div class="row"><div class="grow"><label>¿Es BL?</label><select id="mhBl"><option value="">No, normal</option><option value="1">Sí, es BL 💙</option></select></div>
+ <div class="grow"><label>¿Es +18?</label><select id="mhAdult"><option value="">No</option><option value="1">Sí, +18 🔞</option></select></div>
+ <div class="grow"><label>Estado</label><select id="mhStatus"><option>En curso</option><option>Finalizada</option></select></div></div>
+ <label>PDF o imágenes de las páginas</label><input type="file" id="mhFile" accept="application/pdf,image/*" multiple onchange="loadManhwaFiles(this)">
+ <p class="small" id="mhStatusText">El PDF se convierte en páginas para leer bajando, sin pasar de página en página. Sube solo manhwas tuyos o con permiso.</p>
+ <div id="mhPreview">${uploadPages.length?`<p class="small">✅ ${uploadPages.length} páginas listas. Puedes quitar el panel que sobre antes de publicar.</p>
+ <button onclick="openPanelEditor(-1)">✂️ Editar / quitar panel</button>`:''}</div>
+ <button class="gold" style="width:100%;margin-top:.8rem" onclick="publishManhwa()">Publicar manhwa</button></section>
+ <h3>Mis manhwas subidos</h3>${S.manhwas.map(m=>`<div class="card row"><div class="grow"><b>${esc(m.title)}</b><div class="meta">${m.chapters.length} capítulos${m.bl?' · BL 💙':''}${m.adult?' · +18 🔞':''}</div>${genreTags(m)}</div>
+ <button onclick="openWork('manhwa','${m.id}')">Ver</button><button onclick="openPanelEditor('${m.id}')">Editar ✂️</button>
+ <button onclick="toggleManhwaBl('${m.id}')">${m.bl?'Quitar BL':'Marcar BL'}</button></div>`).join('')||'<div class="empty">Ninguno todavía</div>'}`;
+}
+function toggleManhwaBl(id){const m=S.manhwas.find(x=>x.id===id);m.bl=!m.bl;save();render()}
+async function loadManhwaFiles(input){
+ const files=[...input.files];if(!files.length)return;
+ const status=document.getElementById('mhStatusText');status.textContent='Preparando páginas… · · ·';uploadPages=[];
+ try{
+  for(const f of files){
+   if(f.type==='application/pdf')uploadPages.push(...await pdfToPages(f));
+   else if(f.type.startsWith('image/')){const src=await fileToDataUrl(f,1000,.85);uploadPages.push({src,ratio:1.45,removals:[]})}
   }
-  return `<button class="ghost" onclick="go('work',{kind:'story',id:'${id}'})">← ${esc(w.title)}</button><h2>${esc(c.title)}</h2>
-  <div class="chat">${c.messages.map(m => m.side === 'narr'
-    ? `<div class="msg narr">${esc(m.text)}</div>`
-    : `<div class="msg ${m.side === 'right' ? 'right' : 'left'}"><div class="who">${esc(m.who)}</div>${m.img ? `<img src="${m.img}">` : ''}${esc(m.text)}</div>`).join('')}</div>${bar}`;
+  status.textContent=`✅ ${uploadPages.length} páginas listas para leer bajando.`;
+ }catch(e){status.textContent='No pude leer ese archivo 🥹 Prueba con un PDF más ligero o imágenes.'}
+ render();
 }
-function genrePicker(selected) {
-  return `<label>Géneros (puedes poner varios)</label><div class="chips" style="flex-wrap:wrap;overflow:visible">
-  ${GENRES.map(g => `<button type="button" class="genre-chip ${selected.includes(g) ? 'on' : ''}" data-g="${g}" onclick="this.classList.toggle('on')">${g} ✓</button>`).join('')}</div>`;
+async function pdfToPages(file){
+ if(!window.pdfjsLib){
+  await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ }
+ const data=await file.arrayBuffer();
+ const pdf=await window.pdfjsLib.getDocument({data}).promise;
+ const pages=[];
+ for(let n=1;n<=Math.min(pdf.numPages,60);n++){
+  const page=await pdf.getPage(n);const viewport=page.getViewport({scale:1.35});
+  const canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
+  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+  pages.push({src:canvas.toDataURL('image/jpeg',.82),ratio:viewport.height/viewport.width,removals:[]});
+ }
+ return pages;
 }
-const pickedGenres = () => [...document.querySelectorAll('.genre-chip.on')].map(b => b.dataset.g);
-function vCreate() {
-  if (needLoginSilent()) return loginPrompt('crear tu cuentito');
-  return `<h2>Crear ✍️</h2>
-  ${isCreator() ? `<div class="row"><button class="primary">Chat stories</button><button class="gold" onclick="go('uploadManhwa')">Manhwas (solo tú)</button></div>` : ''}
-  <div class="card"><label>Título</label><input id="stTitle" placeholder="El nombre de tu historia">
-  <label>Sinopsis</label><textarea id="stSyn" rows="2"></textarea>
-  ${genrePicker(['Romance 💗'])}
-  <label>Portada (emoji)</label><input id="stIcon" value="🐱" maxlength="4">
-  <h3>Capítulo 1</h3><p class="small">Escribe un mensaje por línea. Empieza con el nombre y dos puntos. Usa “Yo:” para tus mensajes y “Narración:” para narrar.</p>
-  <textarea id="stMsgs" rows="8" placeholder="Narración: Todo empezó un lunes…&#10;Luna: ¿Estás despierta? 🥹&#10;Yo: Sipi, dime 👀"></textarea>
-  <div class="row"><button onclick="lunaHelp()">🐱 Luna editora, ayúdame</button>
-  <button class="primary" onclick="publishStory()">Publicar obra</button></div>
-  <p id="lunaOut" class="small"></p></div>
-  <h3>Mis obras</h3>${S.stories.filter(s => s.author === me.username).map(s => workCard(s, 'story')).join('') || '<div class="empty">Todavía no tienes obras</div>'}`;
+function publishManhwa(){
+ const title=document.getElementById('mhTitle').value.trim();
+ if(!title||!uploadPages.length)return toast('Pon título y elige el PDF o las imágenes 🥹');
+ const chapter={id:uid(),title:document.getElementById('mhChapter').value.trim()||'Capítulo 1',pages:JSON.parse(JSON.stringify(uploadPages))};
+ let m=S.manhwas.find(x=>x.title.toLowerCase()===title.toLowerCase());
+ if(m){m.chapters.push(chapter);m.bl=!!document.getElementById('mhBl').value;m.adult=!!document.getElementById('mhAdult').value;m.status=document.getElementById('mhStatus').value;m.genres=pickedGenres()}
+ else{m={id:uid(),title,author:CREATOR,icon:'🌙',cover:'linear-gradient(135deg,#312e81,#db2777)',c1:'#312e81',c2:'#db2777',
+  synopsis:document.getElementById('mhSyn').value.trim(),genres:pickedGenres(),bl:!!document.getElementById('mhBl').value,
+  adult:!!document.getElementById('mhAdult').value,status:document.getElementById('mhStatus').value,likes:[],views:0,gifts:0,created:Date.now(),chapters:[chapter]};
+  S.manhwas.unshift(m)}
+ uploadPages=[];save();toast('¡Manhwa publicado! 🌙');openWork('manhwa',m.id);
 }
-function needLoginSilent() { return !me; }
-function loginPrompt(what) { return `<div class="empty">Crea tu cuenta para ${what} 🐱<br><br><button class="primary" onclick="go('account')">Crear cuenta</button></div>`; }
-function vUploadManhwa() {
-  if (!isCreator()) return '<div class="empty">Solo la creadora sube manhwas 👑</div>';
-  return `<h2>Subir manhwa 👑</h2><div class="card">
-  <label>Título (mismo título = mismo manhwa, nuevo capítulo)</label><input id="mhTitle">
-  <label>Capítulo</label><input id="mhChapter" value="Capítulo 1">
-  <label>Sinopsis</label><textarea id="mhSyn" rows="2"></textarea>
-  ${genrePicker(['Romance 💗'])}
-  <label>¿Es BL?</label><select id="mhBl"><option value="">No, normal</option><option value="1">Sí, es BL 💙</option></select>
-  <label>¿Es +18?</label><select id="mhAdult"><option value="">No</option><option value="1">Sí, +18 🔞</option></select>
-  <label>Estado</label><select id="mhStatus"><option>En curso</option><option>Finalizada</option></select>
-  <label>Archivo PDF (ligero, menos de 3 MB)</label><input type="file" id="mhFile" accept="application/pdf,image/*">
-  <p class="small">Sube solo manhwas tuyos o con permiso, para que no te los bajen por derechos de autor.</p>
-  <button class="gold" onclick="publishManhwa()">Publicar manhwa</button></div>
-  <h3>Mis manhwas subidos</h3><div class="grid">${S.manhwas.map(m => workCard(m, 'manhwa')).join('') || '<div class="empty">Ninguno todavía</div>'}</div>`;
+function openPanelEditor(manhwaId){
+ let pages,chapterIdx=0;
+ if(manhwaId===-1){pages=uploadPages}
+ else{const m=S.manhwas.find(x=>x.id===manhwaId);if(!m||!m.chapters.length)return toast('Ese manhwa no tiene capítulos');pages=m.chapters[chapterIdx].pages||[]}
+ if(!pages.length)return toast('Primero elige el PDF o las imágenes 🥹');
+ editorState={manhwaId,chapterIdx,page:pages.length-1,pages:JSON.parse(JSON.stringify(pages)),sel:null,before:false};
+ renderPanelEditor();
 }
-
-function vAccount() {
-  if (!me) return `<h2>Mi cuenta 🐱</h2><div class="card"><h3>Crear cuenta nueva</h3>
-    <label>Tu nombre</label><input id="acName" placeholder="Amalia">
-    <label>@usuario</label><input id="acUser" placeholder="lenwan">
-    <label>Contraseña</label><input id="acPass" type="password">
-    <button class="primary" style="width:100%" onclick="register()">Crear mi cuenta</button>
-    <p class="small" style="margin-top:.6rem">¿Ya tienes cuenta?</p>
-    <label>@usuario</label><input id="liUser"><label>Contraseña</label><input id="liPass" type="password">
-    <button style="width:100%" onclick="login()">Entrar</button>
-    <button class="ghost" style="width:100%;margin-top:.5rem" onclick="go('discover')">Entrar como invitada (solo leer)</button></div>`;
-  const supportBadge = unreadSupport();
-  return `<h2>Mi cuenta 🐱</h2>
-  <div class="card" style="text-align:center">${avatarHtml(me, true)}<h2>${nameHtml(me)}</h2>
-  <div class="meta">@${esc(me.username)}${isCreator() ? ' · 👑 Creadora de NekoChat' : ''}</div>
-  <div class="row" style="justify-content:center;margin:.7rem 0">
-    <span>🪙 <b>${me.coins || 0}</b> monedas</span><span>🔥 Racha</span><span>⭐ ${(me.favorites || []).length} favoritas</span></div>
-  <div class="row" style="justify-content:center">
-    <button class="gold" onclick="go('shop')">🛍️ Tienda de monedas</button>
-    <button onclick="checkin()">✅ Check-in diario +20 🪙</button>
-    <button onclick="go('profile',{username:'${me.username}'})">Ver mi perfil</button></div></div>
-  <div class="card">
-    <div class="kv"><span>💌 Ayuda y soporte ${supportBadge ? `<span class="badge">${supportBadge}</span>` : ''}</span><button onclick="go('support')">Abrir</button></div>
-    <div class="kv"><span>💬 Mensajes</span><button onclick="go('authors')">Autoras</button></div>
-    <div class="kv"><span>✍️ Área de Escritura y Datos</span><button onclick="go('create')">Abrir</button></div>
-    ${isCreator() ? `<div class="kv"><span>👑 Panel de creadora</span><button class="gold" onclick="go('panel')">Abrir</button></div>` : ''}
-    <div class="kv"><span>⚙️ Ajustes</span><button onclick="go('settings')">Abrir</button></div>
-  </div>
-  <p class="small">${sharedDb ? '✅ Base de datos compartida conectada: las cuentas de todas se guardan juntas.' : '⚠️ Modo local: falta conectar la base de datos gratis (ver README).'}</p>`;
+function renderPanelEditor(){
+ const e=editorState,page=e.pages[e.page];
+ const modal=document.getElementById('modal');
+ modal.innerHTML=`<div class="sheet"><div class="row"><h3 class="grow">✂️ Quitar panel</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+ <p class="small">Arrastra el dedo sobre el panel que sobra, por ejemplo el último panel. Al leer, lo de arriba se pega con lo de abajo.</p>
+ <div class="row" style="margin:.6rem 0"><button onclick="editorPage(-1)">← Página</button><b class="grow" style="text-align:center">Página ${e.page+1} de ${e.pages.length}</b>
+ <button onclick="editorPage(1)">Página →</button><button onclick="editorState.page=editorState.pages.length-1;renderPanelEditor()">Última página</button></div>
+ <div class="panel-editor" id="panelEditor"><img src="${page.src}" alt="Página para editar">
+ ${(page.removals||[]).map(r=>`<div class="panel-removed" style="top:${r.y0*100}%;height:${(r.y1-r.y0)*100}%"></div>`).join('')}
+ ${e.sel?`<div class="panel-selection" style="top:${e.sel.y0*100}%;height:${Math.max(4,(e.sel.y1-e.sel.y0)*100)}%">Este panel se quitará</div>`:''}</div>
+ <div class="row" style="margin-top:.8rem"><button class="primary" onclick="applyPanelRemoval()">Quitar este panel</button>
+ <button onclick="undoPanelRemoval()">Deshacer</button><button onclick="restorePage()">Restablecer página</button>
+ <button class="danger" onclick="deleteEditorPage()">Borrar página completa</button></div>
+ <p class="small" style="margin:.6rem 0">Paneles quitados en esta página: ${(page.removals||[]).length}</p>
+ <button class="gold" style="width:100%" onclick="savePanelEditor()">Guardar edición</button></div>`;
+ const box=document.getElementById('panelEditor');let startY=null;
+ const pos=ev=>{const r=box.getBoundingClientRect();const y=(ev.touches?ev.touches[0].clientY:ev.clientY);return Math.min(1,Math.max(0,(y-r.top)/r.height))};
+ const begin=ev=>{startY=pos(ev);e.sel={y0:startY,y1:startY}};
+ const move=ev=>{if(startY===null)return;const y=pos(ev);e.sel={y0:Math.min(startY,y),y1:Math.max(startY,y)};
+  let sel=box.querySelector('.panel-selection');if(!sel){sel=document.createElement('div');sel.className='panel-selection';box.appendChild(sel)}
+  sel.style.top=e.sel.y0*100+'%';sel.style.height=Math.max(4,(e.sel.y1-e.sel.y0)*100)+'%';sel.textContent='Este panel se quitará';ev.preventDefault()};
+ const end=()=>{startY=null};
+ box.addEventListener('pointerdown',begin);box.addEventListener('pointermove',move);box.addEventListener('pointerup',end);
+ box.addEventListener('touchstart',begin,{passive:true});box.addEventListener('touchmove',move,{passive:false});box.addEventListener('touchend',end);
 }
-function vShop() {
-  if (!me) return loginPrompt('comprar con monedas');
-  return `<h2>🛍️ Tienda de monedas</h2><p>Tienes <b>${me.coins || 0} 🪙</b> · Las monedas se ganan gratis en la app. Leer siempre es gratis.</p>
-  ${isCreator() ? '<div class="card">👑 Lo único de creadora (tu insignia, marco dorado con corona y alas, nombre dorado) ya es tuyo y no le aparece a ninguna usuaria.</div>' : ''}
-  ${SHOP.map(i => `<div class="card row"><div class="avatar">${i.icon}</div><div style="flex:1"><b>${i.name}</b><div class="meta">${i.price} 🪙 · te quedarían ${(me.coins || 0) - i.price} 🪙</div></div>
-    ${(me.owned || []).includes(i.id) ? '<span class="tag">Tuyo ✓</span>' : `<button class="gold" onclick="buy('${i.id}')">Comprar</button>`}</div>`).join('')}`;
+function editorPage(dir){editorState.page=Math.min(editorState.pages.length-1,Math.max(0,editorState.page+dir));editorState.sel=null;renderPanelEditor()}
+function applyPanelRemoval(){const e=editorState;if(!e.sel||e.sel.y1-e.sel.y0<.015)return toast('Arrastra el dedo sobre el panel que sobra 🥹');
+ const page=e.pages[e.page];page.removals=page.removals||[];page.removals.push({...e.sel});e.sel=null;renderPanelEditor();toast('Panel quitado ✂️')}
+function undoPanelRemoval(){const page=editorState.pages[editorState.page];(page.removals||[]).pop();renderPanelEditor()}
+function restorePage(){editorState.pages[editorState.page].removals=[];editorState.sel=null;renderPanelEditor()}
+function deleteEditorPage(){if(editorState.pages.length<=1)return toast('Debe quedar al menos una página');editorState.pages.splice(editorState.page,1);editorState.page=Math.max(0,editorState.page-1);renderPanelEditor()}
+function savePanelEditor(){
+ const e=editorState;
+ if(e.manhwaId===-1)uploadPages=e.pages;
+ else{const m=S.manhwas.find(x=>x.id===e.manhwaId);m.chapters[e.chapterIdx].pages=e.pages;save()}
+ closeModal();toast('Edición guardada ✂️ Así se leerá, sin el panel que sobraba');render();
 }
-function vSupport() {
-  if (!me) return loginPrompt('escribir a soporte');
-  if (isCreator()) return `<h2>💌 Soporte (tu bandeja)</h2>
-    ${S.support.slice().reverse().map(m => `<div class="card"><b>${nameHtml(m.from)}</b> <span class="meta">@${esc(m.from)} · ${m.status}</span>
-      <p style="margin:.5rem 0">${esc(m.text)}</p>
-      ${m.reply ? `<p class="small">Tu respuesta: ${esc(m.reply)}</p>` : `<div class="row"><input id="rep-${m.id}" placeholder="Responder…" style="flex:1"><button class="primary" onclick="replySupport('${m.id}')">Responder</button></div>`}
-    </div>`).join('') || '<div class="empty">Sin mensajes de soporte</div>'}`;
-  S.support.forEach(m => { if (m.from === me.username && m.reply) m.seenReply = true; }); save();
-  return `<h2>💌 Ayuda y soporte</h2><div class="card"><p class="small">Escríbele a la creadora si algo no te funciona.</p>
-    <textarea id="supText" rows="3" placeholder="Hola, no me funciona…"></textarea>
-    <button class="primary" onclick="sendSupport()">Enviar a la creadora</button></div>
-    ${S.support.filter(m => m.from === me.username).slice().reverse().map(m => `<div class="card"><p>${esc(m.text)}</p>
-      ${m.reply ? `<p class="small">👑 Respuesta de la creadora: ${esc(m.reply)}</p>` : '<p class="small">Pendiente de respuesta…</p>'}</div>`).join('')}`;
+/* ---------- Cuenta / Tienda / Stickers / Soporte / Ajustes ---------- */
+function streakCount(){
+ if(!me)return 0;const days=new Set(me.streakDays||[]);let n=0;const d=new Date();
+ if(!days.has(todayKey()))d.setDate(d.getDate()-1);
+ while(days.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1)}
+ return n;
 }
-function vPanel() {
-  if (!isCreator()) return '<div class="empty">Solo la creadora 👑</div>';
-  const reports = S.posts.filter(p => p.reported).length + S.stories.filter(s => s.reported).length;
-  return `<h2>👑 Panel de creadora</h2><div class="card">
-    <div class="kv"><span>Cuentas</span><b>${S.users.length}</b></div>
-    <div class="kv"><span>Obras publicadas</span><b>${S.stories.length}</b></div>
-    <div class="kv"><span>Manhwas</span><b>${S.manhwas.length}</b></div>
-    <div class="kv"><span>Comentarios</span><b>${S.comments.length}</b></div>
-    <div class="kv"><span>Soporte pendiente</span><b>${unreadSupport()}</b></div>
-    <div class="kv"><span>Reportes</span><b>${reports}</b></div></div>
-  <button class="gold" onclick="go('support')">💌 Ver soporte</button>
-  <button onclick="go('uploadManhwa')">⬆️ Subir manhwa</button>`;
+function vAccount(){
+ if(!me)return `<section class="hero"><h2>Bienvenida a NekoChat 🐱</h2><p>Crea tu cuenta para escribir, comentar, seguir autoras y guardar tu biblioteca.</p>${lunaSvg('hero-luna')}</section>
+ <div class="card"><h3>Crear cuenta nueva</h3>
+ <label>Tu nombre</label><input id="acName" placeholder="Amalia">
+ <label>@usuario</label><input id="acUser" placeholder="lenwan">
+ <label>Contraseña</label><input id="acPass" type="password" placeholder="La que tú elijas">
+ <button class="primary" style="width:100%" onclick="register()">Crear mi cuenta</button>
+ <p class="small" style="margin:1rem 0 .4rem">¿Ya tienes cuenta?</p>
+ <label>@usuario</label><input id="liUser"><label>Contraseña</label><input id="liPass" type="password">
+ <button style="width:100%" onclick="login()">Ya tengo cuenta · Entrar</button>
+ <button class="ghost" style="width:100%;margin-top:.55rem" onclick="go('discover')">Entrar como invitada (solo leer)</button></div>`;
+ const badge=unreadSupport()+unreadNotifs();
+ const bannerCls=me.banner?' banner-'+me.banner:'';
+ return `<div class="banner${bannerCls}">${me.bannerImg?`<img src="${me.bannerImg}" alt="Mi banner">`:''}</div>
+ <section class="card profile-head">${avatarHtml(me,'big')}
+ <h2>${nameHtml(me)}</h2><div class="meta">@${esc(me.username)}${isCreator()?' · 👑 Creadora de NekoChat':''} · Nivel ${Math.max(1,Math.floor((me.points||0)/50)+1)}</div>
+ <div class="wallet"><div class="stat"><b>🪙 ${me.coins||0}</b><span class="meta">Monedas</span></div>
+ <div class="stat"><b>⭐ ${me.points||0}</b><span class="meta">Puntos</span></div>
+ <div class="stat"><b>🎟️ ${me.coupons||0}</b><span class="meta">Cupones</span></div></div>
+ <div class="row" style="justify-content:center"><button class="gold" onclick="go('shop')">🛍️ Tienda · ${me.coins||0} 🪙</button>
+ <button onclick="checkin()">✅ Check-in diario +20 🪙</button>
+ <button onclick="go('profile',{username:'${me.username}'})">Ver mi perfil</button></div></section>
+ <section class="benefits"><h3>Beneficios para ti 🎁</h3><p class="small" style="color:#e0e7ff">Monedas gratis con check-in, misiones de autora y comentarios. Leer siempre es gratis, sin planes de paga.</p></section>
+ <div class="menu-grid">
+  <button class="menu-item" onclick="go('streak')"><span class="ic">🔥</span><b>Mi racha</b><span class="meta">${streakCount()} días seguidos</span></button>
+  <button class="menu-item" onclick="go('messages')"><span class="ic">💬</span><b>Mensajes</b><span class="meta">Entre autoras</span></button>
+  <button class="menu-item" onclick="go('notifications')"><span class="ic">🔔</span><b>Notificaciones</b>${badge?`<span class="badge">${badge}</span>`:'<span class="meta">Obras y soporte</span>'}</button>
+  <button class="menu-item" onclick="go('support')"><span class="ic">💌</span><b>Ayuda y soporte</b>${unreadSupport()?`<span class="badge">${unreadSupport()}</span>`:'<span class="meta">Escríbele a la creadora</span>'}</button>
+  <button class="menu-item" onclick="go('stickers')"><span class="ic">🦄</span><b>Mis stickers</b><span class="meta">Paquetes para comentar</span></button>
+  <button class="menu-item" onclick="go('authors')"><span class="ic">✍️</span><b>Autoras</b><span class="meta">Con obras publicadas</span></button>
+  <button class="menu-item" onclick="go('community')"><span class="ic">🏆</span><b>Concursos</b><span class="meta">Vota e inscribe tu obra</span></button>
+  <button class="menu-item" onclick="go('settings')"><span class="ic">⚙️</span><b>Ajustes</b><span class="meta">Lectura y mi perfil</span></button>
+  ${isCreator()?`<button class="menu-item" onclick="go('panel')"><span class="ic">👑</span><b>Panel de creadora</b><span class="meta">Solo tú</span></button>
+  <button class="menu-item" onclick="go('uploadManhwa')"><span class="ic">🌙</span><b>Subir manhwa</b><span class="meta">Solo tú</span></button>`:''}
+ </div>
+ <p class="small" style="margin-top:1rem">${sharedDb?'✅ Base de datos compartida conectada: las cuentas de todas se guardan juntas.':'⚠️ Modo local: falta conectar la base de datos gratis en Vercel (ver README).'}</p>
+ <button class="pencil-fab" onclick="go('writing')" aria-label="Área de Escritura y Datos">✏️</button>`;
 }
-function vSettings() {
-  return `<button class="ghost" onclick="go('account')">← Volver</button><h2>⚙️ Ajustes</h2>
-  <div class="card"><h3>Ajustes de lectura 🌙</h3>
-  <label>Tamaño de letra</label><select onchange="document.body.style.fontSize=this.value">
-    <option value="16px">Normal</option><option value="18px">Grande</option><option value="14px">Chica</option></select>
-  <label>Fondo</label><select onchange="document.body.style.background=this.value">
-    <option value="">Normal morado</option><option value="#000">Negro</option><option value="#2b2118">Sepia</option></select></div>
-  <div class="card"><h3>Términos y privacidad</h3><p class="small">NekoChat es para leer y crear cuentitos. La sección +18 es solo para mayores de edad. Puedes reportar y bloquear. Las monedas se ganan gratis; leer es gratis.</p></div>
-  ${me ? `<button class="primary" style="width:100%;margin-top:1rem" onclick="logout()">Cerrar sesión de @${esc(me.username)}</button>` : ''}`;
+function vStreak(){
+ if(!me)return loginPrompt('ver tu racha');
+ const days=(me.streakDays||[]).length;
+ return `<button class="back-arrow" onclick="go('account')">←</button><h2>🔥 Tu racha de lectura</h2>
+ <div class="card" style="text-align:center"><div style="font-size:4.5rem">🔥</div><h2>${streakCount()} días seguidos</h2>
+ <p class="small">Días leídos en total: ${days}. Lee un capítulo hoy para mantener tu llamita.</p>
+ <div class="stat-row"><div class="stat"><b>${days>=1?'🏅':'🔒'}</b><span class="meta">Primer día</span></div>
+ <div class="stat"><b>${days>=7?'🏆':'🔒'}</b><span class="meta">7 días</span></div>
+ <div class="stat"><b>${days>=30?'👑':'🔒'}</b><span class="meta">30 días</span></div></div></div>`;
 }
-function vDm(username) {
-  const msgs = S.dms.filter(d => (d.from === me.username && d.to === username) || (d.from === username && d.to === me.username));
-  return `<button class="ghost" onclick="go('profile',{username:'${username}'})">← Volver</button><h2>💬 ${nameHtml(username)}</h2>
-  <div class="chat">${msgs.map(d => `<div class="msg ${d.from === me.username ? 'right' : 'left'}">${esc(d.text)}</div>`).join('') || '<div class="empty">Salúdala 🐱</div>'}</div>
-  <div class="row"><input id="dmText" placeholder="Di algo…" style="flex:1">
-  <button onclick="stickerPicker(t=>sendDm('${username}',t))">🦄</button>
-  <button class="primary" onclick="sendDm('${username}')">Enviar</button></div>`;
+function vMessages(){
+ if(!me)return loginPrompt('ver tus mensajes');
+ const partners=[...new Set(S.dms.filter(d=>d.from===me.username||d.to===me.username).map(d=>d.from===me.username?d.to:d.from))];
+ return `<button class="back-arrow" onclick="go('account')">←</button><h2>💬 Mensajes</h2>
+ ${partners.map(u=>{const last=S.dms.filter(d=>(d.from===u&&d.to===me.username)||(d.from===me.username&&d.to===u)).slice(-1)[0];
+ return `<div class="card row" onclick="openDm('${u}')">${avatarHtml(user(u))}<div class="grow"><b>${nameHtml(u)}</b><div class="meta">${esc(last?.text||'')}</div></div><span>›</span></div>`}).join('')||'<div class="empty"><span class="big-ic">💬</span>Sin mensajes todavía.<br>Entra al perfil de una autora y salúdala.</div>'}`;
 }
-
+function vDm(username){
+ if(!me)return loginPrompt('mandar mensajes');
+ const msgs=S.dms.filter(d=>(d.from===me.username&&d.to===username)||(d.from===username&&d.to===me.username));
+ return `<button class="back-arrow" onclick="go('messages')">←</button>
+ <div class="row">${avatarHtml(user(username))}<div><h2 style="margin:0">${nameHtml(username)}</h2><div class="meta">@${esc(username)}</div></div></div>
+ <div class="chat">${msgs.map(d=>`<div class="msg-row ${d.from===me.username?'right':'left'}">${avatarHtml(user(d.from))}<div class="msg ${d.from===me.username?'right':'left'}">${renderRichText(d.text)}</div></div>`).join('')||'<div class="empty">Salúdala 🐱</div>'}</div>
+ ${commentBar(`sendDm('${username}')`,`stickerPicker(t=>sendDm('${username}',t))`,'Di algo…','dmText')}`;
+}
+function vNotifications(){
+ if(!me)return loginPrompt('ver notificaciones');
+ const mine=S.notifs.filter(n=>n.to===me.username);
+ const supportN=unreadSupport();
+ const html=`<button class="back-arrow" onclick="go('account')">←</button><h2>🔔 Mis notificaciones</h2>
+ <div class="tabs"><button class="on">Todas</button><button onclick="toast('Obras nuevas de autoras que sigues 📚')">📚 Obras</button>
+ <button onclick="go('support')">💌 Soporte ${supportN?`<span class="badge">${supportN}</span>`:''}</button></div>
+ ${supportN?`<div class="card row" onclick="go('support')"><span style="font-size:2rem">💌</span><div class="grow"><b>${isCreator()?'Tienes mensajes de soporte sin responder':'La creadora te respondió en soporte'}</b><div class="meta">Toca para abrir</div></div><span class="badge">${supportN}</span></div>`:''}
+ ${mine.map(n=>`<div class="notif-row ${n.seen?'':'unread'}" onclick="openNotif('${n.id}')"><span style="font-size:1.6rem">${n.kind==='obras'?'📚':n.kind==='soporte'?'💌':'🔔'}</span>
+ <div class="grow">${esc(n.text)}<div class="meta">${new Date(n.at).toLocaleString('es-MX')}</div></div></div>`).join('')||'<div class="empty"><span class="big-ic">🔔</span>Sin notificaciones todavía.<br>Sigue autoras y te avisamos cuando publiquen.</div>'}
+ <div class="card"><h3>Avisos al teléfono 🔔</h3><p class="small">Activa el permiso y tu teléfono te avisa cuando una autora que sigues saque capítulo nuevo, mientras la app esté abierta o en segundo plano.</p>
+ <button class="primary" onclick="enablePhoneNotifs()">Activar avisos</button></div>`;
+ setTimeout(()=>{let changed=false;S.notifs.forEach(n=>{if(n.to===me.username&&!n.seen){n.seen=true;changed=true}});if(changed)save()},600);
+ return html;
+}
+function openNotif(id){const n=S.notifs.find(x=>x.id===id);if(n?.link)openWork(n.link.kind,n.link.id)}
+async function enablePhoneNotifs(){
+ if(!('Notification' in window))return toast('Este navegador no permite avisos al teléfono 🥹');
+ const p=await Notification.requestPermission();
+ if(p==='granted'){new Notification('NekoChat 🐱',{body:'Avisos activados: te avisaremos de capítulos nuevos.'});toast('Avisos activados 🔔')}
+ else toast('No se activaron los avisos 🥹');
+}
+function frameShopHtml(){
+ const visible=FRAMES;
+ return `<h3>Marcos de perfil</h3><p class="small">Cada marco se ve diferente. Los de monedas quedan tuyos para siempre.</p>
+ ${isCreator()?`<div class="card row">${avatarHtml(me,'big')}<div class="grow"><b>👑 Tu marco único de creadora</b><div class="meta">Corona, alas y placa CREADORA. Solo aparece en tu cuenta; a las usuarias ni les sale en la tienda.</div></div><span class="tag gold">Solo tuyo</span></div>`:''}
+ <div class="frame-shop">${visible.map(f=>{const owned=f.price===0||(me.owned||[]).includes('marco-'+f.id);const wearing=me.frame===f.id;
+ return `<div class="frame-item">${avatarHtml({...me,username:'',frame:f.id})}<b>${f.icon} ${f.name}</b><div class="meta">${f.desc}</div>
+ <div class="meta" style="margin:.35rem 0">${f.price?f.price+' 🪙 · te quedarían '+((me.coins||0)-f.price):'Gratis'}</div>
+ ${wearing?'<span class="tag gold">Puesto ✓</span>':owned?`<button onclick="wearFrame('${f.id}')">Ponérmelo</button>`:`<button class="gold" onclick="buyFrame('${f.id}')">Comprar</button>`}</div>`}).join('')}</div>`;
+}
+function wearFrame(id){me.frame=id;save();toast('Marco puesto ✨');render()}
+function buyFrame(id){const f=FRAMES.find(x=>x.id===id);if((me.coins||0)<f.price)return toast(`Te faltan monedas: cuesta ${f.price} 🪙 y tienes ${me.coins||0}`);
+ me.coins-=f.price;me.owned.push('marco-'+id);me.frame=id;save();toast('¡Marco comprado y puesto! '+f.icon);render()}
+function vShop(){
+ if(!me)return loginPrompt('comprar con monedas');
+ return `<button class="back-arrow" onclick="go('account')">←</button>
+ <section class="hero"><h2>🛍️ Tienda de monedas</h2><p>Tienes <b>${me.coins||0} 🪙</b>. Las monedas se ganan gratis en la app y leer siempre es gratis.</p>${lunaSvg('hero-luna')}</section>
+ ${frameShopHtml()}
+ <h3 style="margin-top:1.2rem">Nombre, banner, burbujas y más</h3>
+ ${SHOP.map(i=>`<div class="card row"><div class="avatar-wrap"><div class="avatar" style="font-size:1.8rem">${i.icon}</div></div>
+ <div class="grow"><b>${i.name}</b><div class="meta">${i.price} 🪙 · te quedarían ${(me.coins||0)-i.price} 🪙</div></div>
+ ${(me.owned||[]).includes(i.id)?'<span class="tag">Tuyo ✓</span>':`<button class="gold" onclick="buy('${i.id}')">Comprar</button>`}</div>`).join('')}
+ <h3>🎁 Regalos grandes</h3><div class="grid two">
+ <div class="card" style="text-align:center"><div style="font-size:3rem">🐉</div><b>Dragón mágico</b><div class="meta">Para regalar en una obra · 50 🪙</div></div>
+ <div class="card" style="text-align:center"><div style="font-size:3rem">🏰</div><b>Castillo de cuento</b><div class="meta">Para regalar en una obra · 80 🪙</div></div></div>`;
+}
+function buy(id){
+ const item=SHOP.find(i=>i.id===id);
+ if((me.coins||0)<item.price)return toast(`Te faltan monedas: cuesta ${item.price} 🪙 y tienes ${me.coins||0}`);
+ me.coins-=item.price;me.owned.push(id);
+ if(item.kind==='name')me.nameStyle=id.replace('nombre-','');
+ if(item.kind==='banner')me.banner=id.replace('banner-','');
+ if(item.kind==='look'){me.look.outfitStyle=id==='look-bruja'?'bruja':id==='look-gamer'?'gamer':'vestido';me.look.accessory=id==='look-bruja'?'sombrero':id==='look-gamer'?'audifonos':'corona'}
+ save();toast('¡Comprado! '+item.icon);render();
+}
+function giftMenu(kind,id){
+ if(needLogin())return;
+ const gifts=[['🌸','Flor',10],['🍰','Pastel',20],['🐉','Dragón mágico',50],['🏰','Castillo de cuento',80]];
+ document.getElementById('modal').innerHTML=`<div class="sheet"><h3>🎁 Regalos para esta obra</h3><p class="small">Tienes ${me.coins||0} 🪙</p>
+ <div class="grid two">${gifts.map(([ic,name,price])=>`<button class="card" style="margin:0" onclick="sendGift('${kind}','${id}','${ic}','${name}',${price})"><span style="font-size:2.6rem">${ic}</span><br><b>${name}</b><br><span class="meta">${price} 🪙</span></button>`).join('')}</div>
+ <button class="ghost" style="width:100%;margin-top:.8rem" onclick="closeModal()">Cerrar</button></div>`;
+}
+function sendGift(kind,id,icon,name,price){
+ if((me.coins||0)<price)return toast('No te alcanzan las monedas 🥹 Haz check-in diario');
+ me.coins-=price;const w=getWork(kind,id);w.gifts=(w.gifts||0)+1;
+ notify(w.author,'regalos',`🎁 ${me.name} te regaló ${icon} ${name} en “${w.title}”`,{kind,id});save();
+ document.getElementById('modal').innerHTML=`<div class="sheet" style="text-align:center"><div class="gift-anim">${icon}</div><h3>¡Regalo enviado!</h3><p class="small">${name} para “${esc(w.title)}”</p>
+ <button class="primary" onclick="closeModal();render()">Seguir leyendo</button></div>`;
+}
+/* Stickers dibujados: avatar, Luna, gatitos y más, con texto legible */
+function stickerArt(kind,expr){
+ if(kind==='avatar'&&me)return chibiSvg(me.look,expr==='rie'?'rie':expr==='llora'?'llora':expr==='enoja'?'enoja':expr==='ama'||expr==='corazon'?'ama':expr==='sorprende'?'sorprende':'feliz');
+ if(kind.startsWith('luna')||kind==='gatitos')return lunaSvg();
+ if(kind==='parejita')return `<svg viewBox="0 0 200 200"><g transform="translate(-28,18) scale(.82)">${chibiSvg({...defaultLook(),hair:'#db2777'})}</g><g transform="translate(58,18) scale(.82)">${chibiSvg({...defaultLook(),hair:'#312e81',outfit:'#2563eb'})}</g><path d="M100 42 c-14-18-40 2-22 22 l22 17 22-17 c18-20-8-40-22-22Z" fill="#ff5fa2"/></svg>`;
+ if(kind==='chica')return chibiSvg({...defaultLook(),hair:'#db2777',outfit:'#ff8fbf'},expr);
+ if(kind==='horoscopo')return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" fill="#312e81"/><path d="M128 42 a58 58 0 1 0 30 72 a68 68 0 0 1 -30 -72" fill="#ffd166"/><g fill="#fff"><path d="M52 58 l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><circle cx="150" cy="140" r="5"/><circle cx="66" cy="146" r="4"/></g></svg>`;
+ return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="76" fill="#7c3aed"/><text x="100" y="128" text-anchor="middle" font-size="76">${expr==='confeti'?'🎉':expr==='estrella'?'⭐':'🐱'}</text></svg>`;
+}
+function stickerSentHtml(packId,expr){
+ const pack=STICKER_PACKS.find(p=>p.id===packId)||STICKER_PACKS[1];
+ const item=pack.items.find(i=>i[0]===expr)||pack.items[0];
+ return `<span class="sticker-sent">${stickerArt(packId,item[0])}<b>${esc(item[1])}</b></span>`;
+}
+let stickerTab='avatar';
+function stickerPicker(cb){
+ window._stickerCb=cb;
+ const myPacks=STICKER_PACKS.filter(p=>p.price===0||(me?.stickerPacks||[]).includes(p.id));
+ if(!myPacks.some(p=>p.id===stickerTab))stickerTab=myPacks[0].id;
+ const pack=myPacks.find(p=>p.id===stickerTab);
+ document.getElementById('modal').innerHTML=`<div class="sheet">
+ <div class="quick-reactions">${['❤️','😂','🥹','😲','🔥','👏','💗'].map(e=>`<button onclick="closeModal();window._stickerCb('${e}')">${e}</button>`).join('')}</div>
+ <h3>🦄 Stickers · ${esc(pack.name)}</h3>
+ <div class="sticker-grid">${pack.items.map(([expr,label])=>`<button class="sticker-btn" onclick="closeModal();window._stickerCb('[sticker:${pack.id}:${expr}]')">${stickerArt(pack.id,expr)}<b>${esc(label)}</b></button>`).join('')}</div>
+ <div class="dots-pages">● <b>●</b> ●</div>
+ <div class="tabs">${myPacks.map(p=>`<button class="${p.id===stickerTab?'on':''}" onclick="stickerTab='${p.id}';stickerPicker(window._stickerCb)">${esc(p.name)}</button>`).join('')}
+ <button onclick="closeModal();go('stickers')">＋ Paquetes</button></div>
+ <button class="ghost" style="width:100%" onclick="closeModal()">Cerrar</button></div>`;
+}
+function closeModal(){document.getElementById('modal').innerHTML=''}
+function vStickers(){
+ if(!me)return loginPrompt('ver tus stickers');
+ return `<button class="back-arrow" onclick="go('account')">←</button><h2>🦄 Stickers</h2>
+ <section class="hero"><h2>Mis stickers</h2><p>Puedes usar los stickers al dejar comentarios, mensajes y en la comunidad.</p>${lunaSvg('hero-luna')}</section>
+ <div class="pack-grid">${STICKER_PACKS.map(p=>{const owned=p.price===0||(me.stickerPacks||[]).includes(p.id);
+ return `<div class="pack-card"><span class="pack-count">${p.items.length}</span>${stickerArt(p.id,p.items[0][0])}
+ <b style="display:block;margin:.4rem 0">${esc(p.name)}</b><div class="meta">${p.price?p.price+' 🪙':'Gratis'}</div>
+ ${owned?'<span class="tag gold">Agregado ✓</span>':`<button class="gold" onclick="buyStickerPack('${p.id}')">Agregar</button>`}</div>`}).join('')}</div>`;
+}
+function buyStickerPack(id){const p=STICKER_PACKS.find(x=>x.id===id);if((me.coins||0)<p.price)return toast(`Te faltan monedas: cuesta ${p.price} 🪙 y tienes ${me.coins||0}`);
+ me.coins-=p.price;me.stickerPacks=me.stickerPacks||[];me.stickerPacks.push(id);save();toast('Paquete agregado 🦄 Ya sale al comentar');render()}
+function vSupport(){
+ if(!me)return loginPrompt('escribir a soporte');
+ if(isCreator())return `<button class="back-arrow" onclick="go('account')">←</button><h2>💌 Soporte · tu bandeja</h2>
+ <p class="small">Solo tú ves todos los mensajes. Cada usuaria ve solo su conversación.</p>
+ ${S.support.slice().reverse().map(m=>`<div class="card"><div class="row">${avatarHtml(user(m.from))}<div class="grow"><b>${nameHtml(m.from)}</b><div class="meta">@${esc(m.from)} · ${m.status}</div></div>
+ ${m.status==='pendiente'?'<span class="badge">Nuevo</span>':''}</div><p style="margin:.6rem 0;line-height:1.5">${esc(m.text)}</p>
+ ${m.reply?`<p class="small">Tu respuesta: ${esc(m.reply)}</p>`:`<div class="row"><input id="rep-${m.id}" placeholder="Responder…" style="flex:1;margin:0"><button class="primary" onclick="replySupport('${m.id}')">Responder</button></div>`}</div>`).join('')||'<div class="empty"><span class="big-ic">💌</span>Sin mensajes de soporte</div>'}`;
+ const mine=S.support.filter(m=>m.from===me.username);
+ const html=`<button class="back-arrow" onclick="go('account')">←</button><h2>💌 Ayuda y soporte</h2>
+ <div class="card"><p class="small">Escríbele a la creadora si algo no te funciona. Ella te responde aquí.</p>
+ <textarea id="supText" rows="3" placeholder="Hola, no me funciona…"></textarea>
+ <button class="primary" onclick="sendSupport()">Enviar a la creadora</button></div>
+ ${mine.slice().reverse().map(m=>`<div class="card"><p>${esc(m.text)}</p>
+ ${m.reply?`<p class="small" style="margin-top:.5rem">👑 Respuesta de la creadora: ${esc(m.reply)}</p>`:'<p class="small" style="margin-top:.5rem">Pendiente de respuesta…</p>'}</div>`).join('')}`;
+ setTimeout(()=>{let changed=false;S.support.forEach(m=>{if(m.from===me.username&&m.reply&&!m.seenReply){m.seenReply=true;changed=true}});if(changed)save()},500);
+ return html;
+}
+function vPanel(){
+ if(!isCreator())return '<div class="empty"><span class="big-ic">👑</span>Solo la creadora maneja la app.</div>';
+ const reports=[...S.stories.filter(s=>s.reported).map(s=>({t:'Obra: '+s.title})),...S.manhwas.filter(m=>m.reported).map(m=>({t:'Manhwa: '+m.title})),
+  ...S.posts.filter(p=>p.reported).map(p=>({t:'Publicación de @'+p.author})),...S.comments.filter(c=>c.reported).map(c=>({t:'Comentario de @'+c.author})),
+  ...S.users.filter(u=>u.reported).map(u=>({t:'Usuaria @'+u.username}))];
+ const top=[...S.stories].sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,5);
+ return `<button class="back-arrow" onclick="go('account')">←</button><h2>👑 Panel de creadora</h2>
+ <div class="stat-row"><div class="stat"><b>${S.users.length}</b><span class="meta">Cuentas</span></div>
+ <div class="stat"><b>${S.stories.length}</b><span class="meta">Obras</span></div>
+ <div class="stat"><b>${S.manhwas.length}</b><span class="meta">Manhwas</span></div></div>
+ <div class="card">
+ <div class="kv"><span>Capítulos chat</span><b>${S.stories.reduce((a,s)=>a+s.chapters.length,0)}</b></div>
+ <div class="kv"><span>Comentarios</span><b>${S.comments.length}</b></div>
+ <div class="kv"><span>Me gusta</span><b>${S.stories.reduce((a,s)=>a+(s.likes||[]).length,0)}</b></div>
+ <div class="kv"><span>Regalos</span><b>${S.stories.reduce((a,s)=>a+(s.gifts||0),0)+S.manhwas.reduce((a,m)=>a+(m.gifts||0),0)}</b></div>
+ <div class="kv"><span>💌 Soporte pendiente</span><b>${unreadSupport()}</b></div>
+ <div class="kv"><span>🚩 Reportes</span><b>${reports.length}</b></div></div>
+ <div class="card"><h3>Obras más leídas</h3>${top.map((s,i)=>`<div class="rank-row"><span class="rank-num">${i+1}</span><div class="grow"><b>${esc(s.title)}</b><div class="meta">${nameHtml(s.author)}</div></div><span class="meta">👀 ${s.views||0}</span></div>`).join('')}</div>
+ <div class="card"><h3>🚩 Reportes por revisar</h3>${reports.map(r=>`<div class="kv"><span>${esc(r.t)}</span><button onclick="toast('Revisado ✓')">Revisar</button></div>`).join('')||'<p class="small">Sin reportes. Todo tranquilo 🐱</p>'}</div>
+ <div class="card"><h3>📣 Novedades para todas</h3><input id="newsText" placeholder="Nueva función o aviso…">
+ <button class="gold" onclick="publishNews()">Publicar novedad</button>
+ <h3 style="margin-top:1rem">✍️ Autoras con contrato (a futuro)</h3><p class="small">Cuando la app gane, las autoras con contrato recibirán según el rating y votos de sus obras.</p>
+ ${S.users.filter(u=>S.stories.some(s=>s.author===u.username)).map(u=>`<div class="kv"><span>${nameHtml(u)} <span class="meta">@${esc(u.username)} · votos ${S.stories.filter(s=>s.author===u.username).reduce((a,s)=>a+(s.votes||0),0)}</span></span>
+ <button onclick="toggleContract('${u.username}')">${u.contract?'Con contrato ✓':'Marcar contrato'}</button></div>`).join('')||'<p class="small">Aún no hay autoras con obras.</p>'}</div>
+ <div class="row"><button class="gold" onclick="go('support')">💌 Ver soporte</button><button onclick="go('uploadManhwa')">⬆️ Subir manhwa</button>
+ <button onclick="go('community')">🏆 Crear concurso</button></div>`;
+}
+function toggleContract(username){const u=user(username);u.contract=!u.contract;save();render()}
+function publishNews(){const text=document.getElementById('newsText').value.trim();if(!text)return;
+ S.users.filter(u=>u.username!==CREATOR).forEach(u=>notify(u.username,'novedades','📣 '+text));save();toast('Novedad enviada a todas 📣');render()}
+function vSettings(){
+ const rs=me?.reading||{brightness:1,font:16,bg:'normal',speed:1};
+ return `<button class="back-arrow" onclick="go('account')" aria-label="Salir de Ajustes">←</button><h2>⚙️ Ajustes</h2>
+ ${me?`<section class="card"><h3>Tu foto de perfil 📸</h3>
+ <div class="row">${avatarHtml(me,'big')}<div class="grow"><p class="small">Toca la camarita y elige una foto de tu galería. Si no pones foto, se ve tu avatar vestible.</p>
+ <div class="row" style="margin-top:.55rem"><label class="primary" style="border-radius:999px;padding:.58rem 1rem;cursor:pointer">📷 Foto de perfil<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label>
+ <label class="ghost" style="border-radius:999px;padding:.58rem 1rem;cursor:pointer;color:var(--text)">🖼️ Banner<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label></div>
+ <div class="row" style="margin-top:.55rem">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
+ ${me.bannerImg?'<button class="danger" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>':''}</div></div></div>
+ <label style="margin-top:.8rem;display:block">Tu nombre</label><input id="setName" value="${esc(me.name)}">
+ <label>Tu bio</label><textarea id="setBio" rows="2" placeholder="Cuéntanos de ti…">${esc(me.bio||'')}</textarea>
+ <button class="primary" onclick="saveProfile()">Guardar perfil</button></section>
+ <section class="card"><h3>Elige tu avatar</h3><div class="char-grid">
+ ${[['#5b3427','#ff5fa2','largo','mono'],['#111827','#db2777','largo','flor'],['#312e81','#2563eb','corto','audifonos'],['#db2777','#ff8fbf','coletas','flor'],['#065f46','#059669','mono','mono'],['#7c3aed','#4c1d95','largo','sombrero']].map(([hair,outfit,style,acc],i)=>
+ `<button class="char-card" onclick="pickAvatar(${i})">${avatarHtml({username:'',name:'Avatar',look:{...defaultLook(),hair,outfit,hairStyle:style,accessory:acc},frame:'escritora'})}<span class="meta">Avatar ${i+1}</span></button>`).join('')}
+ </div><button class="primary" style="width:100%;margin-top:.7rem" onclick="dressMe()">👗 Vestir mi avatar</button>
+ <button class="ghost" style="width:100%;margin-top:.5rem" onclick="randomAvatar()">🎲 Avatar sorpresa</button></section>`:''}
+ <section class="card"><h3>Ajustes de lectura 🌙</h3>
+ <label>Brillo · ${Math.round(rs.brightness*100)}%</label><input type="range" min="0.6" max="1.3" step="0.05" value="${rs.brightness}" onchange="setReading('brightness',Number(this.value))">
+ <label>Tamaño de letra · ${rs.font}px</label><input type="range" min="14" max="22" step="1" value="${rs.font}" onchange="setReading('font',Number(this.value))">
+ <label>Fondo de lectura</label><select onchange="setReading('bg',this.value)">
+ ${[['normal','Normal morado'],['noche','Noche'],['sepia','Sepia'],['negro','Negro']].map(([v,l])=>`<option value="${v}" ${rs.bg===v?'selected':''}>${l}</option>`).join('')}</select>
+ <label>Velocidad de voz alta</label><select onchange="setReading('speed',Number(this.value))">
+ ${[[0.8,'Lenta'],[1,'Normal'],[1.25,'Rápida']].map(([v,l])=>`<option value="${v}" ${rs.speed===v?'selected':''}>${l}</option>`).join('')}</select></section>
+ <section class="card"><h3>🔑 Recuperar contraseña</h3><p class="small">Crea un código de recuperación, apúntalo y guárdalo. Se muestra una sola vez.</p>
+ <button onclick="recoveryCode()">Crear mi código</button><p id="recoveryOut" class="small" style="margin-top:.5rem"></p></section>
+ <section class="card"><h3>🚫 Bloqueadas</h3>${(me?.blocked||[]).map(u=>`<div class="kv"><span>@${esc(u)}</span><button onclick="toggleBlock('${u}')">Desbloquear</button></div>`).join('')||'<p class="small">No has bloqueado a nadie.</p>'}</section>
+ <section class="card"><h3>📜 Términos y privacidad</h3><p class="small">NekoChat es para leer y crear cuentitos en chat. Cada cuenta es privada y separada. La sección +18 es solo para mayores de edad. Puedes reportar y bloquear. Las monedas se ganan gratis dentro de la app; leer es gratis y no hay planes de paga. Sube solo obras tuyas o con permiso. A futuro, las autoras con contrato podrían recibir ganancias según el rating y votos de sus obras.</p>
+ <button class="ghost" style="margin-top:.6rem" onclick="showTutorial(true)">🐱 Ver tutorial de Luna</button></section>
+ ${me?`<div class="logout-zone"><button class="primary" style="width:100%;padding:1rem" onclick="confirmLogout()">Cerrar sesión de @${esc(me.username)}</button></div>`:''}`;
+}
+async function profilePhoto(input,field){const f=input.files[0];if(!f)return;me[field]=await fileToDataUrl(f,field==='photo'?520:1000,.85);save();toast(field==='photo'?'Foto de perfil puesta 📸':'Banner puesto 🖼️');render()}
+function saveProfile(){me.name=document.getElementById('setName').value.trim()||me.name;me.bio=document.getElementById('setBio').value.trim();save();toast('Perfil guardado ✓');render()}
+function pickAvatar(i){const presets=[['#5b3427','#ff5fa2','largo','mono'],['#111827','#db2777','largo','flor'],['#312e81','#2563eb','corto','audifonos'],['#db2777','#ff8fbf','coletas','flor'],['#065f46','#059669','mono','mono'],['#7c3aed','#4c1d95','largo','sombrero']];
+ const[hair,outfit,hairStyle,accessory]=presets[i];me.look={...me.look,hair,outfit,hairStyle,accessory};save();render()}
+function randomAvatar(){const pick=a=>a[Math.floor(Math.random()*a.length)];
+ me.look={skin:pick(['#ffe3d3','#ffd9c2','#e8b08a','#b97a56']),hair:pick(['#111827','#5b3427','#db2777','#7c3aed','#2563eb','#d97706']),hairStyle:pick(['largo','corto','coletas','mono']),outfit:pick(['#ff5fa2','#7c3aed','#2563eb','#059669','#db2777']),outfitStyle:pick(['vestido','uniforme','bruja','gamer']),accessory:pick(['mono','flor','luna','audifonos','sombrero']),eyes:'#3b214f'};
+ save();render();toast('Avatar sorpresa 🎲')}
+function setReading(key,value){if(!me)return;me.reading=me.reading||{};me.reading[key]=value;save();render()}
+async function recoveryCode(){const code=Math.random().toString(36).slice(2,8).toUpperCase();me.recovery=await hash(code);save();
+ document.getElementById('recoveryOut').innerHTML=`Tu código es <b style="color:var(--gold);font-size:1.2rem">${code}</b>. Apúntalo, se muestra una sola vez.`}
+function confirmLogout(){
+ document.getElementById('modal').innerHTML=`<div class="sheet" style="text-align:center"><h3>¿Cerrar sesión de @${esc(me.username)}?</h3>
+ <p class="small">Tu cuenta y tus obras se quedan guardadas.</p><div class="row" style="justify-content:center;margin-top:1rem">
+ <button class="ghost" onclick="closeModal()">Cancelar</button><button class="primary" onclick="closeModal();logout()">Sí, cerrar sesión</button></div></div>`;
+}
+/* Vestidor chibi */
+let dressTarget=null;
+function dressMe(){dressTarget={type:'me'};renderDress()}
+function dressCharacter(i){dressTarget={type:'char',i};renderDress()}
+function dressLook(){return dressTarget.type==='me'?me.look:draft.characters[dressTarget.i].look}
+function renderDress(){
+ const look=dressLook();
+ const opt=(group,items)=>`<h3>${group}</h3><div class="dress-grid">${items}</div>`;
+ const choice=(key,value,icon,label)=>`<button class="dress-opt ${look[key]===value?'on':''}" onclick="setDress('${key}','${value}')"><span class="ic">${icon}</span>${label}</button>`;
+ const colorChoice=(key,value,label)=>`<button class="dress-opt ${look[key]===value?'on':''}" onclick="setDress('${key}','${value}')"><span class="ic" style="color:${value}">●</span>${label}</button>`;
+ document.getElementById('modal').innerHTML=`<div class="sheet"><div class="row"><h3 class="grow">👗 Vestidor chibi</h3><button class="icon-btn" onclick="closeModal();render()">✕</button></div>
+ <div style="width:190px;height:190px;margin:0 auto">${chibiSvg(look)}</div>
+ ${opt('Pelo',[choice('hairStyle','largo','💇‍♀️','Largo'),choice('hairStyle','corto','✂️','Corto'),choice('hairStyle','coletas','🎀','Coletas'),choice('hairStyle','mono','🌸','Moño')].join(''))}
+ ${opt('Color de pelo',[['#111827','Negro'],['#5b3427','Café'],['#db2777','Rosa'],['#7c3aed','Morado'],['#2563eb','Azul'],['#d97706','Dorado']].map(([v,l])=>colorChoice('hair',v,l)).join(''))}
+ ${opt('Ropita',[choice('outfitStyle','vestido','👗','Vestido'),choice('outfitStyle','uniforme','🎒','Uniforme'),choice('outfitStyle','bruja','🧙‍♀️','Brujita'),choice('outfitStyle','gamer','🎧','Gamer')].join(''))}
+ ${opt('Color de ropita',[['#ff5fa2','Rosa'],['#7c3aed','Morado'],['#2563eb','Azul'],['#059669','Verde'],['#db2777','Fucsia'],['#111827','Negro']].map(([v,l])=>colorChoice('outfit',v,l)).join(''))}
+ ${opt('Accesorio',[choice('accessory','mono','🎀','Moño'),choice('accessory','flor','🌸','Flor'),choice('accessory','luna','🌙','Luna'),choice('accessory','audifonos','🎧','Audífonos'),choice('accessory','sombrero','🧙‍♀️','Sombrero'),...(isCreator()&&dressTarget.type==='me'?[choice('accessory','corona','👑','Corona única')]:[])].join(''))}
+ <button class="primary" style="width:100%;margin-top:1rem" onclick="closeModal();render();toast('Look guardado ✨')">Listo, así me gusta</button></div>`;
+}
+function setDress(key,value){dressLook()[key]=value;if(dressTarget.type==='me')save();else draftDirty();renderDress()}
 /* ---------- Acciones ---------- */
-async function register() {
-  const name = document.getElementById('acName').value.trim();
-  const username = document.getElementById('acUser').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-  const pass = document.getElementById('acPass').value;
-  if (!name || !username || pass.length < 4) return toast('Pon tu nombre, @usuario y una contraseña de 4 o más 🥹');
-  if (username === 'nekochat') return toast('Ese usuario es la cuenta oficial 🐱');
-  const existing = user(username);
-  if (existing && existing.pass) return toast('Ese @usuario ya existe, entra con tu contraseña');
-  const hashed = await hash(pass);
-  if (existing) { existing.name = name; existing.pass = hashed; me = existing; }
-  else { me = {id: uid(), name, username, pass: hashed, avatar: '🐱', coins: 50, following: [], owned: [], favorites: [], progress: {}}; S.users.push(me); }
-  localStorage.setItem('nekochat-me', me.username); save();
-  toast('¡Bienvenida a NekoChat, ' + name + '! 🥳'); go('discover');
+async function register(){
+ const name=document.getElementById('acName').value.trim();
+ const username=document.getElementById('acUser').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+ const pass=document.getElementById('acPass').value;
+ if(!name||!username||pass.length<4)return toast('Pon tu nombre, @usuario y una contraseña de 4 o más 🥹');
+ if(username==='nekochat')return toast('Ese usuario es la cuenta oficial 🐱');
+ const existing=user(username);
+ if(existing&&existing.pass)return toast('Ese @usuario ya existe, entra con tu contraseña');
+ const hashed=await hash(pass);
+ if(existing){existing.name=name;existing.pass=hashed;me=existing}
+ else{me={id:uid(),name,username,pass:hashed,coins:50,points:0,coupons:0,following:[],owned:[],favorites:[],progress:{},blocked:[],stickerPacks:['avatar','gatitos','apoya'],look:defaultLook(),frame:'escritora',reading:{brightness:1,font:16,bg:'normal',speed:1},streakDays:[]};S.users.push(me)}
+ normalize();localStorage.setItem('nekochat-me',me.username);save();
+ toast('¡Bienvenida a NekoChat, '+name+'! 🥳');go('discover');showTutorial();
 }
-async function login() {
-  const username = document.getElementById('liUser').value.trim().toLowerCase();
-  const pass = document.getElementById('liPass').value;
-  const u = user(username);
-  if (!u || !u.pass || u.pass !== await hash(pass)) return toast('Usuario o contraseña no coinciden 🥹');
-  me = u; localStorage.setItem('nekochat-me', me.username);
-  toast('Hola de nuevo, ' + me.name + ' 🐱'); go('discover');
+async function login(){
+ const username=document.getElementById('liUser').value.trim().toLowerCase();
+ const pass=document.getElementById('liPass').value;
+ const u=user(username);
+ if(!u||!u.pass||u.pass!==await hash(pass))return toast('Usuario o contraseña no coinciden 🥹');
+ me=u;normalize();localStorage.setItem('nekochat-me',me.username);
+ toast('Hola de nuevo, '+me.name+' 🐱');go('discover');
+ if(unreadSupport())setTimeout(()=>toast(isCreator()?'💌 Tienes mensajes de soporte sin responder':'💌 La creadora te respondió en soporte'),700);
 }
-function logout() { me = null; localStorage.removeItem('nekochat-me'); go('account'); }
-function toggleFollow(username) {
-  if (needLogin()) return;
-  me.following = me.following || [];
-  const i = me.following.indexOf(username);
-  if (i >= 0) me.following.splice(i, 1); else { me.following.push(username); toast('Ahora sigues a @' + username + ' 💗'); }
-  save(); render();
+function logout(){me=null;draft=null;localStorage.removeItem('nekochat-me');go('account');toast('Sesión cerrada. Tu cuenta se queda guardada 🐱')}
+function toggleFollow(username){
+ if(needLogin())return;if(me.username===username)return;
+ me.following=me.following||[];const i=me.following.indexOf(username);
+ if(i>=0)me.following.splice(i,1);else{me.following.push(username);notify(username,'seguidoras',`💗 ${me.name} empezó a seguirte`);toast('Ahora sigues a @'+username+' 💗')}
+ save();render();
 }
-function toggleLike(kind, id) {
-  if (needLogin()) return;
-  const w = getWork(kind, id); w.likes = w.likes || [];
-  const i = w.likes.indexOf(me.username);
-  if (i >= 0) w.likes.splice(i, 1); else w.likes.push(me.username);
-  save(); render();
+function toggleLike(kind,id){if(needLogin())return;const w=getWork(kind,id);w.likes=w.likes||[];const i=w.likes.indexOf(me.username);
+ if(i>=0)w.likes.splice(i,1);else{w.likes.push(me.username);notify(w.author,'likes',`❤️ A ${me.name} le gustó “${w.title}”`,{kind,id})}
+ save();render()}
+function toggleFav(id){if(needLogin())return;me.favorites=me.favorites||[];const i=me.favorites.indexOf(id);
+ if(i>=0)me.favorites.splice(i,1);else me.favorites.push(id);save();render()}
+function toggleBlock(username){if(needLogin())return;me.blocked=me.blocked||[];const i=me.blocked.indexOf(username);
+ if(i>=0)me.blocked.splice(i,1);else{me.blocked.push(username);toast('Bloqueada 🚫 Ya no verás su contenido')}save();render()}
+function reportItem(kind,id){
+ let target=null;
+ if(kind==='story'||kind==='manhwa')target=getWork(kind,id);
+ else if(kind==='post')target=S.posts.find(p=>p.id===id);
+ else if(kind==='comment')target=S.comments.find(c=>c.id===id);
+ else if(kind==='user')target=user(id);
+ if(target)target.reported=true;
+ if(me)notify(CREATOR,'reportes','🚩 Nuevo reporte por revisar en tu panel');
+ save();toast('Gracias, la creadora lo revisará 🚩');
 }
-function toggleFav(id) {
-  if (needLogin()) return;
-  me.favorites = me.favorites || [];
-  const i = me.favorites.indexOf(id);
-  if (i >= 0) me.favorites.splice(i, 1); else me.favorites.push(id);
-  save(); render();
+function sendComment(workId,sticker,stay){
+ const text=sticker||document.getElementById('commentText')?.value.trim();if(!text)return;
+ S.comments.push({id:uid(),workId,author:me.username,text,likes:[],at:Date.now()});
+ me.coins=(me.coins||0)+2;me.points=(me.points||0)+1;
+ const w=S.stories.find(s=>s.id===workId)||S.manhwas.find(m=>m.id===workId);
+ if(w)notify(w.author,'comentarios',`💬 ${me.name} comentó en “${w.title}”`,{kind:S.stories.includes(w)?'story':'manhwa',id:workId});
+ save();render();
 }
-function gift(kind, id) {
-  if (needLogin()) return;
-  if ((me.coins || 0) < 10) return toast('No te alcanzan las monedas 🥹 Haz check-in diario');
-  me.coins -= 10; const w = getWork(kind, id); w.gifts = (w.gifts || 0) + 1;
-  save(); toast('🎁 ¡Regalo enviado!'); render();
+function publishPost(sticker){
+ const text=sticker||document.getElementById('postText')?.value.trim();if(!text)return;
+ S.posts.push({id:uid(),author:me.username,text,likes:[],replies:[],at:Date.now()});
+ me.points=(me.points||0)+2;save();render();
 }
-function reportWork(kind, id) { const w = getWork(kind, id); w.reported = true; save(); toast('Gracias, la creadora lo revisará 🚩'); }
-function sendComment(workId, sticker) {
-  const text = sticker || document.getElementById('commentText').value.trim();
-  if (!text) return;
-  S.comments.push({id: uid(), workId, author: me.username, text, at: Date.now()});
-  me.coins = (me.coins || 0) + 2; save(); render();
+function likePost(id){if(needLogin())return;const p=S.posts.find(x=>x.id===id);p.likes=p.likes||[];const i=p.likes.indexOf(me.username);
+ if(i>=0)p.likes.splice(i,1);else p.likes.push(me.username);save();render()}
+function replyPost(id,sticker){
+ const text=sticker||document.getElementById('reply-'+id)?.value.trim();if(!text)return;
+ const p=S.posts.find(x=>x.id===id);p.replies=p.replies||[];p.replies.push({author:me.username,text,at:Date.now()});
+ notify(p.author,'comunidad',`💬 ${me.name} te respondió en Comunidad`);save();render();
 }
-function publishPost() {
-  const text = document.getElementById('postText').value.trim(); if (!text) return;
-  S.posts.push({id: uid(), author: me.username, text, replies: [], at: Date.now()}); save(); render();
+function createContest(){
+ const title=document.getElementById('contestTitle').value.trim();if(!title)return toast('Pon el título del concurso 🏆');
+ S.contests.unshift({id:uid(),title,theme:document.getElementById('contestTheme').value.trim(),prize:Number(document.getElementById('contestPrize').value)||200,entries:[],closed:false});
+ S.users.filter(u=>u.username!==CREATOR).forEach(u=>notify(u.username,'concursos','🏆 Nuevo concurso: '+title));
+ save();toast('Concurso creado 🏆');render();
 }
-function replyPost(id) {
-  const input = document.getElementById('reply-' + id); const text = input.value.trim(); if (!text) return;
-  const p = S.posts.find(x => x.id === id); p.replies = p.replies || [];
-  p.replies.push({author: me.username, text}); save(); render();
+function enterContest(id){
+ const storyId=document.getElementById('contestStory-'+id)?.value;if(!storyId)return toast('Primero publica una obra ✍️');
+ const c=S.contests.find(x=>x.id===id);
+ if(c.entries.some(e=>e.storyId===storyId))return toast('Esa obra ya está inscrita 🏆');
+ c.entries.push({storyId,votes:[]});save();toast('Obra inscrita 🏆 ¡Suerte!');render();
 }
-function createContest() {
-  const title = document.getElementById('contestTitle').value.trim(); if (!title) return;
-  S.contests.push({id: uid(), title, prize: 200, entries: []}); save(); render();
+function voteContest(id,storyId){
+ const c=S.contests.find(x=>x.id===id);const e=c.entries.find(x=>x.storyId===storyId);
+ if(e.votes.includes(me.username))return toast('Ya votaste por esa obra 🗳️');
+ e.votes.push(me.username);save();render();
 }
-function openDm(username) { if (needLogin()) return; go('dm', {username}); }
-function sendDm(username, sticker) {
-  const text = sticker || document.getElementById('dmText').value.trim(); if (!text) return;
-  S.dms.push({id: uid(), from: me.username, to: username, text, at: Date.now()}); save(); render();
+function closeContest(id){
+ const c=S.contests.find(x=>x.id===id);c.closed=true;
+ const winner=c.entries.slice().sort((a,b)=>b.votes.length-a.votes.length)[0];
+ if(winner){const s=S.stories.find(x=>x.id===winner.storyId);const author=user(s.author);
+  if(author)author.coins=(author.coins||0)+c.prize;c.winner=s.title;
+  notify(s.author,'concursos',`🏆 ¡Ganaste el concurso “${c.title}”! +${c.prize} 🪙`)}
+ save();toast('Concurso cerrado 🏆');render();
 }
-function stickerPicker(cb) {
-  const m = document.getElementById('modal');
-  m.innerHTML = `<div class="sheet"><h3>🦄 Stickers</h3><p class="small">Toca uno y se manda</p>
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr))">
-    ${STICKERS.map(s => `<button style="font-size:2rem;background:#fff;border-radius:16px;padding:.4rem" onclick="closeModal();window._stickerCb('${s}')">${s}</button>`).join('')}
-    </div><button class="ghost" style="width:100%;margin-top:.8rem" onclick="closeModal()">Cerrar</button></div>`;
-  window._stickerCb = cb;
-  m.onclick = e => { if (e.target === m) closeModal(); };
+function openDm(username){if(needLogin())return;go('dm',{username})}
+function sendDm(username,sticker){
+ const text=sticker||document.getElementById('dmText')?.value.trim();if(!text)return;
+ S.dms.push({id:uid(),from:me.username,to:username,text,at:Date.now()});
+ notify(username,'mensajes',`💬 ${me.name} te mandó un mensaje`);save();render();
 }
-function closeModal() { document.getElementById('modal').innerHTML = ''; }
-function lunaHelp() {
-  const text = document.getElementById('stMsgs').value;
-  const lines = text.split('\n').filter(Boolean);
-  const out = document.getElementById('lunaOut');
-  if (!lines.length) { out.textContent = '🐱 Luna: escribe primero unos mensajes y te ayudo a pulirlos.'; return; }
-  out.textContent = '🐱 Luna editora: tienes ' + lines.length + ' mensajes. Consejo: termina el capítulo con una frase de suspenso, como “Y entonces tocaron la puerta…”, para que quieran seguir leyendo. Revisa que cada línea empiece con el nombre y dos puntos.';
+function checkin(){
+ const today=todayKey();
+ if(me.lastCheckin===today)return toast('Ya hiciste check-in hoy 🐱 Vuelve mañana');
+ me.lastCheckin=today;me.coins=(me.coins||0)+20;me.points=(me.points||0)+5;save();
+ toast('+20 🪙 ¡Check-in hecho!');render();
 }
-function parseMessages(text) {
-  return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-    const i = l.indexOf(':');
-    if (i < 0) return {who: 'Narración', text: l, side: 'narr'};
-    const who = l.slice(0, i).trim(), msg = l.slice(i + 1).trim();
-    return {who, text: msg, side: who.toLowerCase() === 'narración' || who.toLowerCase() === 'narracion' ? 'narr' : who.toLowerCase() === 'yo' ? 'right' : 'left'};
-  });
+function sendSupport(){
+ const text=document.getElementById('supText').value.trim();if(!text)return;
+ S.support.push({id:uid(),from:me.username,text,status:'pendiente',at:Date.now()});
+ notify(CREATOR,'soporte',`💌 ${me.name} te escribió en soporte`);
+ save();toast('Mensaje enviado a la creadora 💌');render();
 }
-function publishStory() {
-  const title = document.getElementById('stTitle').value.trim();
-  const msgs = parseMessages(document.getElementById('stMsgs').value);
-  const genres = pickedGenres();
-  if (!title || !msgs.length) return toast('Pon título y al menos un mensaje 🥹');
-  if (!genres.length) return toast('Elige al menos un género');
-  const story = {id: uid(), title, genres, author: me.username,
-    icon: document.getElementById('stIcon').value || '🐱',
-    cover: 'linear-gradient(135deg,#ff8fbf,#7c3aed)',
-    synopsis: document.getElementById('stSyn').value.trim(),
-    likes: [], views: 0, created: Date.now(),
-    chapters: [{id: uid(), title: 'Capítulo 1', messages: msgs}]};
-  S.stories.unshift(story); me.coins = (me.coins || 0) + 30; save();
-  toast('¡Obra publicada! +30 🪙'); openWork('story', story.id);
+function replySupport(id){
+ const m=S.support.find(x=>x.id===id);m.reply=document.getElementById('rep-'+id).value.trim();if(!m.reply)return;
+ m.status='respondido';m.seenReply=false;
+ notify(m.from,'soporte','💌 La creadora te respondió en soporte');
+ save();toast('Respuesta enviada 💌');render();
 }
-function publishManhwa() {
-  const title = document.getElementById('mhTitle').value.trim();
-  const file = document.getElementById('mhFile').files[0];
-  if (!title || !file) return toast('Pon título y elige el PDF 🥹');
-  if (file.size > 3_000_000) return toast('El archivo pesa más de 3 MB; comprímelo un poquito 🥹');
-  const reader = new FileReader();
-  reader.onload = () => {
-    const chapter = {id: uid(), title: document.getElementById('mhChapter').value.trim() || 'Capítulo 1',
-      pdf: file.type === 'application/pdf' ? reader.result : null,
-      pages: file.type.startsWith('image/') ? [reader.result] : []};
-    let m = S.manhwas.find(x => x.title.toLowerCase() === title.toLowerCase());
-    if (m) { m.chapters.push(chapter); }
-    else {
-      m = {id: uid(), title, author: CREATOR, icon: '🌙', cover: 'linear-gradient(135deg,#312e81,#db2777)',
-        synopsis: document.getElementById('mhSyn').value.trim(), genres: pickedGenres(),
-        bl: !!document.getElementById('mhBl').value, adult: !!document.getElementById('mhAdult').value,
-        status: document.getElementById('mhStatus').value, likes: [], views: 0, chapters: [chapter]};
-      S.manhwas.unshift(m);
-    }
-    save(); toast('¡Manhwa publicado! 🌙'); openWork('manhwa', m.id);
-  };
-  reader.readAsDataURL(file);
+function showTutorial(force){
+ if(!force&&localStorage.getItem('nekochat-tutorial'))return;
+ localStorage.setItem('nekochat-tutorial','1');
+ const steps=[
+  ['¡Hola! Soy Luna 🐱','Te enseño NekoChat rapidito: lee cuentitos en chat y crea los tuyos.'],
+  ['Descubre y lee 📚','Busca por género, sigue autoras y lee en persona o por teléfono.'],
+  ['Crea tu historia ✍️','Viste a tus personajes, elige el color de cada globo y programa capítulos.'],
+  ['Manhwas y comunidad 🌙','Lee manhwas bajando, comenta con stickers y entra a concursos.']];
+ let i=0;
+ const draw=()=>{document.getElementById('modal').innerHTML=`<div class="sheet" style="text-align:center">${lunaSvg('tutorial-luna')}
+ <h3>${steps[i][0]}</h3><p class="small" style="margin:.6rem 0 1rem">${steps[i][1]}</p>
+ <div class="dots-pages">${steps.map((_,j)=>j===i?'<b>●</b>':'●').join(' ')}</div>
+ <div class="row" style="justify-content:center"><button class="ghost" onclick="closeModal()">Saltar</button>
+ <button class="primary" onclick="${i<steps.length-1?'window._tutNext()':'closeModal()'}">${i<steps.length-1?'Siguiente →':'¡A leer! 🐱'}</button></div></div>`};
+ window._tutNext=()=>{i++;draw()};draw();
 }
-function buy(id) {
-  const item = SHOP.find(i => i.id === id);
-  if ((me.coins || 0) < item.price) return toast('Te faltan monedas: cuesta ' + item.price + ' 🪙 y tienes ' + (me.coins || 0));
-  me.coins -= item.price; me.owned = me.owned || []; me.owned.push(id);
-  save(); toast('¡Comprado! ' + item.icon); render();
-}
-function checkin() {
-  const today = new Date().toDateString();
-  if (me.lastCheckin === today) return toast('Ya hiciste check-in hoy 🐱 Vuelve mañana');
-  me.lastCheckin = today; me.coins = (me.coins || 0) + 20; save();
-  toast('+20 🪙 ¡Check-in hecho!'); render();
-}
-function sendSupport() {
-  const text = document.getElementById('supText').value.trim(); if (!text) return;
-  S.support.push({id: uid(), from: me.username, text, status: 'pendiente', at: Date.now()});
-  save(); toast('Mensaje enviado a la creadora 💌'); render();
-}
-function replySupport(id) {
-  const m = S.support.find(x => x.id === id);
-  m.reply = document.getElementById('rep-' + id).value.trim();
-  if (!m.reply) return;
-  m.status = 'respondido'; m.seenReply = false; save(); toast('Respuesta enviada 💌'); render();
-}
-
 /* ---------- Render ---------- */
-function render(keepFocus) {
-  const app = document.getElementById('app');
-  const active = keepFocus ? document.activeElement : null;
-  const sel = active && active.selectionStart;
-  const views = {
-    discover: vDiscover, library: vLibrary, manhwas: vManhwas, community: vCommunity,
-    authors: vAuthors, create: vCreate, account: vAccount, shop: vShop, support: vSupport,
-    panel: vPanel, settings: vSettings, uploadManhwa: vUploadManhwa,
-    profile: () => vProfile(view.username), work: () => vWork(view.kind, view.id),
-    reader: () => vReader(view.kind, view.id, view.idx), dm: () => vDm(view.username),
-  };
-  app.innerHTML = (views[view.name] || vDiscover)();
-  if (keepFocus) { const inp = app.querySelector('input'); if (inp) { inp.focus(); try { inp.setSelectionRange(sel, sel); } catch {} } }
-  document.getElementById('topbar').innerHTML = `
-    <span class="logo">🐱 NekoChat</span><span class="spacer"></span>
-    ${me ? `<button class="gold" onclick="go('shop')">🛍️ ${me.coins || 0} 🪙</button>
-    <button onclick="go('support')">💌${unreadSupport() ? ` <span class="badge">${unreadSupport()}</span>` : ''}</button>` : ''}`;
-  const nav = [['discover','🔍','Descubrir'],['library','📖','Biblioteca'],['manhwas','🌙','Manhwas'],['create','✍️','Crear'],['community','💬','Comunidad'],['account','🐱','Mi cuenta']];
-  document.getElementById('bottomnav').innerHTML = nav.map(([n, ic, label]) =>
-    `<button class="${view.name === n ? 'on' : ''}" onclick="go('${n}')"><span class="ic">${ic}</span>${label}</button>`).join('');
+function render(keepFocus){
+ const app=document.getElementById('app');
+ const active=keepFocus?document.activeElement:null;const sel=active&&active.selectionStart;
+ const views={discover:vDiscover,library:vLibrary,manhwas:vManhwas,community:vCommunity,authors:vAuthors,
+  create:vCreate,writing:vWritingArea,account:vAccount,shop:vShop,support:vSupport,panel:vPanel,settings:vSettings,
+  uploadManhwa:vUploadManhwa,stickers:vStickers,streak:vStreak,messages:vMessages,notifications:vNotifications,
+  profile:()=>vProfile(view.username),work:()=>vWork(view.kind,view.id),reader:()=>vReader(view.kind,view.id,view.idx),
+  dm:()=>vDm(view.username),fangroup:()=>vFanGroup(view.username)};
+ const reading=view.name==='reader';
+ document.getElementById('topbar').style.display=reading?'none':'flex';
+ document.getElementById('bottomnav').style.display=reading?'none':'flex';
+ app.innerHTML=(views[view.name]||vDiscover)();
+ if(keepFocus){const inp=app.querySelector('input');if(inp){inp.focus();try{inp.setSelectionRange(sel,sel)}catch{}}}
+ const badge=unreadNotifs()+unreadSupport();
+ document.getElementById('topbar').innerHTML=`
+  <span class="logo">${lunaSvg('logo-luna')} NekoChat</span><span class="spacer"></span>
+  ${me?`<button class="gold coin-btn" onclick="go('shop')" aria-label="Tienda de monedas">🛍️ ${me.coins||0} 🪙</button>
+  <button class="icon-btn" onclick="go('notifications')" aria-label="Notificaciones">🔔${badge?`<span class="badge abs">${badge}</span>`:''}</button>
+  <button class="icon-btn" onclick="go('account')" aria-label="Mi cuenta">🐱</button>`
+  :`<button class="primary" onclick="go('account')">Crear cuenta</button>`}`;
+ const nav=[['discover','🔍','Descubrir'],['library','📖','Biblioteca'],['manhwas','🌙','Manhwas'],['create','✍️','Crear'],['community','💬','Comunidad'],['account','🐱','Mi cuenta']];
+ document.getElementById('bottomnav').innerHTML=nav.map(([n,ic,label])=>
+  `<button class="${view.name===n?'on':''}" onclick="go('${n}')"><span class="ic">${ic}</span>${label}</button>`).join('');
 }
-(async () => {
-  await loadState();
-  const saved = localStorage.getItem('nekochat-me');
-  if (saved) me = user(saved) || null;
-  render();
-  setTimeout(() => document.getElementById('splash').classList.add('hide'), 900);
-  if (me && unreadSupport()) setTimeout(() => toast(isCreator() ? '💌 Tienes mensajes de soporte sin responder' : '💌 La creadora te respondió en soporte'), 1400);
+(async()=>{
+ document.getElementById('splash').innerHTML=`<div class="sparkle-field">${Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:${(i%7)*.22}s">✦</i>`).join('')}</div>
+ ${lunaSvg('splash-luna')}<h1>NekoChat</h1><p>Cuentitos en chat</p><div class="splash-dots">· · ·</div>`;
+ await loadState();
+ const saved=localStorage.getItem('nekochat-me');
+ if(saved)me=user(saved)||null;
+ render();
+ setTimeout(()=>document.getElementById('splash').classList.add('hide'),1150);
+ if(me&&unreadSupport())setTimeout(()=>toast(isCreator()?'💌 Tienes mensajes de soporte sin responder':'💌 La creadora te respondió en soporte'),1700);
 })();
