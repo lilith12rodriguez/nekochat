@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.1"},"description":"NekoChat - Cuentitos en chat","engines":{"node":">=18"},"name":"nekochat","private":true,"scripts":{"check":"node --check server.js && node --check api/state.js && node --check public/app.js","start":"node server.js"},"version":"1.0.0"}
