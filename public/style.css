@@ -200,3 +200,86 @@ main>*{animation:fadeSlide .38s ease both}
 .dress-avatars{margin-top:.5rem}
 .char-grid{grid-template-columns:repeat(auto-fill,minmax(min(118px,100%),1fr))}
 @media(max-width:420px){.profile-photo-grid{grid-template-columns:104px minmax(0,1fr);gap:.75rem}.profile-photo-side .avatar-wrap{width:92px;height:92px}.avatar-preview img{height:300px}}
+
+/* ===== Mi cuenta y vestidor como la original (video de Vanesa) ===== */
+.chibi-full,.chibi-face{display:block;width:100%;height:100%}
+.account-banner{position:relative;height:212px;border-radius:26px;overflow:hidden;background:linear-gradient(120deg,#fbcfe8,#f9a8d4 55%,#fda4af);box-shadow:0 14px 32px rgba(219,39,119,.28)}
+.account-banner-img{width:100%;height:100%;object-fit:cover;display:block}
+.account-banner-art{position:absolute;right:.2rem;bottom:-.4rem;width:158px;height:200px;filter:drop-shadow(0 10px 16px rgba(90,10,50,.3))}
+.account-banner-art::before{content:'🐈‍⬛';position:absolute;left:-58px;top:52px;font-size:2.6rem;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.account-like{position:absolute;left:.9rem;top:.8rem;display:flex;flex-direction:column;align-items:center;gap:.1rem;color:#fff;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.account-like .thumb{font-size:2.5rem;filter:drop-shadow(0 4px 8px rgba(219,39,119,.6))}
+.account-like b{background:rgba(40,10,60,.55);border-radius:999px;padding:.05rem .6rem}
+.account-banner-icons{position:absolute;right:.8rem;top:.8rem;display:flex;gap:.5rem}
+.account-banner-icons button{width:52px;height:52px;border-radius:50%;padding:0;font-size:1.3rem;background:rgba(51,25,92,.82);position:relative;display:grid;place-items:center}
+.change-banner{position:absolute;left:.9rem;top:104px;display:inline-flex;align-items:center;gap:.4rem;background:linear-gradient(90deg,#ff2f92,#ff5fa2);color:#fff;font-weight:900;border-radius:999px;padding:.72rem 1.15rem;cursor:pointer;box-shadow:0 10px 24px rgba(219,39,119,.45);font-size:.98rem}
+.change-banner.center{left:50%;transform:translateX(-50%);top:44%}
+.remove-banner{position:absolute;left:.9rem;top:160px;background:rgba(51,25,92,.88);color:#fff;font-weight:800;padding:.62rem 1.05rem}
+.remove-banner.center{left:50%;transform:translateX(-50%);top:auto;bottom:.7rem}
+.account-head{padding:1rem .2rem 0}
+.account-id{display:flex;gap:1rem;align-items:center}
+.account-avatar{position:relative;flex:0 0 auto;padding:.7rem .4rem .4rem}
+.small-cam{position:absolute;right:-6px;bottom:2px;width:48px;height:48px;font-size:1.15rem;z-index:4}
+.account-name{font-size:1.9rem;margin:0}
+.account-user{color:var(--muted);font-weight:700;margin:.15rem 0 .7rem}
+.checkin-btn{background:linear-gradient(90deg,#ff2f5e,#ff5fa2);color:#fff;font-weight:900;padding:.72rem 1.3rem;box-shadow:0 10px 24px rgba(255,47,94,.4);font-size:1.02rem}
+.account-badges{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}
+.lv-badge{background:linear-gradient(90deg,#ff2f5e,#ff5fa2);font-weight:900;border-radius:12px;padding:.42rem .85rem}
+.author-badge{background:linear-gradient(90deg,#f59e0b,#fbbf24);color:#4a2c00;font-weight:900;border-radius:999px;padding:.42rem .95rem}
+.creator-badge{background:linear-gradient(90deg,#f5b301,#ffd166);color:#4a2c00;font-weight:900;border-radius:999px;padding:.42rem .95rem}
+.fav-genre{display:inline-block;margin-top:.65rem;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:.45rem .95rem;font-weight:750}
+.account-bio{margin:.9rem 0 .2rem;line-height:1.5;font-size:1.02rem}
+.account-tag{margin-top:.55rem;color:var(--muted)}
+.follow-row{display:flex;gap:2.6rem;margin:1rem 0}
+.follow-row button{background:none;padding:0;text-align:left;display:flex;flex-direction:column}
+.follow-row b{font-size:1.55rem}
+.follow-row span{color:var(--muted);font-weight:700}
+.account-actions{display:flex;gap:.8rem}
+.community-btn{flex:1;background:rgba(255,255,255,.07);border:1px solid var(--line);font-weight:850;padding:.95rem;border-radius:999px;font-size:1.02rem}
+.edit-profile-btn{flex:1.15;background:linear-gradient(90deg,#ff2f5e,#ff5fa2);color:#fff;font-weight:900;padding:.95rem;border-radius:999px;font-size:1.05rem;box-shadow:0 10px 24px rgba(255,47,94,.38)}
+.pencil-fab{background:linear-gradient(145deg,#ff2f5e,#ff5fa2);box-shadow:0 14px 30px rgba(255,47,94,.5)}
+.settings-head{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}
+.settings-head h2{margin:0;font-size:1.55rem}
+.settings-head .back-arrow{position:static}
+.settings-banner{position:relative;height:150px;border-radius:24px;overflow:hidden;background:linear-gradient(120deg,#fbcfe8,#f9a8d4 55%,#fda4af);margin-bottom:.8rem}
+.settings-banner>img{width:100%;height:100%;object-fit:cover;display:block}
+.settings-banner-art{position:absolute;right:.4rem;bottom:-.5rem;width:118px;height:150px}
+.avatar-grid.presets{max-width:400px}
+.preset-circle{display:block;width:min(104px,100%);aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.16);background:#3f2070}
+.preset-circle svg{width:100%;height:100%}
+.avatar-pick.on .preset-circle{border-color:#ff2f92;box-shadow:0 0 0 3px rgba(255,47,146,.4),0 0 20px rgba(255,47,146,.6)}
+.dress-stage{position:relative;border-radius:26px;overflow:hidden;background:#bfe6ff;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.dress-stage>svg{width:100%;height:auto;aspect-ratio:300/380}
+.dress-stage.main-stage{margin-top:.4rem}
+.dress-stage-name{position:absolute;left:0;right:0;bottom:3.4rem;text-align:center;font-weight:900;font-size:1.45rem;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.55);pointer-events:none}
+.look-sorpresa{position:absolute;left:50%;transform:translateX(-50%);bottom:.85rem;background:#fff;color:#2b1a24;font-weight:900;padding:.68rem 1.25rem;box-shadow:0 10px 24px rgba(0,0,0,.28);white-space:nowrap}
+.look-sorpresa:active{transform:translateX(-50%) scale(.96)}
+.vestir-btn{width:100%;margin-top:.8rem;background:linear-gradient(90deg,#ff2f92,#ff5fa2);color:#fff;font-weight:900;font-size:1.12rem;padding:1rem;border-radius:999px;box-shadow:0 12px 28px rgba(255,47,146,.42)}
+.vestidor{margin-top:.9rem}
+.dress-tabs{display:flex;gap:.25rem;background:rgba(20,5,40,.55);border:1px solid var(--line);border-radius:999px;padding:.35rem;margin:.85rem 0;overflow-x:auto;scrollbar-width:none}
+.dress-tabs::-webkit-scrollbar{display:none}
+.dress-tabs button{flex:1;min-width:56px;background:none;color:var(--muted);border-radius:999px;padding:.55rem .2rem;font-size:.8rem;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:.12rem}
+.dress-tabs button span{font-size:1.15rem}
+.dress-tabs button.on{background:linear-gradient(180deg,#ff2f92,#ff5fa2);color:#fff;box-shadow:0 8px 20px rgba(255,47,146,.45)}
+.dress-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.dress-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dress-card{background:rgba(255,255,255,.045);border:2px solid rgba(255,255,255,.09);border-radius:22px;padding:.45rem .35rem .6rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;min-width:0}
+.dress-card.on{border-color:#ff2f92;background:rgba(255,47,146,.14);box-shadow:0 0 0 2px rgba(255,47,146,.35),0 10px 24px rgba(255,47,146,.25)}
+.dress-thumb{display:block;width:100%;border-radius:17px;overflow:hidden;background:#bfe6ff}
+.dress-thumb svg{width:100%;height:auto;aspect-ratio:300/380}
+.dress-label{font-weight:800;font-size:.86rem;color:#fff;text-align:center;line-height:1.2;overflow-wrap:anywhere}
+.dress-sub{margin:1.05rem 0 .55rem}
+.swatches{display:flex;flex-wrap:wrap;gap:.6rem}
+.swatch{width:52px;height:52px;border-radius:50%;padding:0;border:3px solid rgba(255,255,255,.18)}
+.swatch.on{border-color:#fff;box-shadow:0 0 0 3px #ff2f92,0 8px 18px rgba(255,47,146,.45)}
+.dress-room-note{text-align:center;color:var(--muted);line-height:1.45;margin:.2rem 0 .85rem}
+.ia-card{border-radius:24px;padding:1.05rem;margin:.8rem 0;background:linear-gradient(160deg,rgba(56,189,248,.16),transparent),var(--card);border:1px solid #2b6ea8}
+.ia-card+.ia-card{background:linear-gradient(160deg,rgba(255,47,146,.16),transparent),var(--card);border-color:#8f2a63}
+.ia-card p{color:var(--muted);line-height:1.5;margin:.45rem 0 .9rem}
+.ia-upload{display:block;text-align:center;background:linear-gradient(90deg,#0ea5e9,#2563eb);color:#fff;font-weight:900;font-size:1.08rem;border-radius:999px;padding:1rem;cursor:pointer;box-shadow:0 12px 28px rgba(14,165,233,.4)}
+.ia-create{width:100%;background:linear-gradient(90deg,#ff2f92,#a855f7);color:#fff;font-weight:900;font-size:1.08rem;padding:1rem;border-radius:999px;box-shadow:0 12px 28px rgba(255,47,146,.4)}
+.dress-save-note{text-align:center;color:var(--muted);margin:.9rem 0 .2rem}
+.field-label{display:block;margin-top:.95rem}
+.save-profile-btn{width:100%;padding:1rem;margin-top:.6rem;font-size:1.05rem}
+.dress-sheet{max-height:92vh;overflow-y:auto}
+@media(max-width:420px){.account-banner{height:198px}.account-banner-art{width:132px;height:168px}.change-banner{top:96px;font-size:.9rem;padding:.62rem .95rem}.remove-banner{top:148px}.account-name{font-size:1.6rem}.dress-tabs button{min-width:50px;font-size:.74rem}}

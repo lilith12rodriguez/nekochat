@@ -76,7 +76,7 @@ function seed(){
  return{
   users:[
    {id:'u-neko',name:'NekoChat 🐱',username:'nekochat',pass:'',coins:0,points:0,coupons:0,following:[],owned:[],official:true,look:{...defaultLook(),hair:'#8b5cf6',outfit:'#7c3aed',accessory:'luna'},frame:'galaxia'},
-   {id:'u-creator',name:'Amalia',username:CREATOR,pass:'',coins:999,points:999,coupons:0,following:[],owned:[],creator:true,look:{...defaultLook(),hair:'#8b5cf6',outfit:'#db2777',accessory:'corona'},frame:'creadora',nameStyle:'dorado'}],
+   {id:'u-creator',name:'Amalia',username:CREATOR,pass:'',coins:999,points:999,coupons:0,following:[],owned:[],creator:true,look:{...defaultLook(),hair:'#ff5fa2',hairStyle:'coletas',outfit:'#a855f7',outfitStyle:'idol',accessory:'flor',eyes:'#ff5fa2',expr:'timido',room:'jardin'},frame:'creadora',nameStyle:'dorado'}],
   stories:ex.map(([g,title,icon,c1,c2,syn],i)=>({id:'s'+i,coverImg:'covers/'+['biblioteca','colores','carta','gato','terror','llave','luna','escuela','amigas'][i]+'.jpg',title,genres:[g],author:'nekochat',icon,cover:`linear-gradient(135deg,${c1},${c2})`,c1,c2,example:true,synopsis:syn,likes:[],views:0,gifts:0,created:Date.now()-i*86400000,updateDay:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][i%7],characters:chars,
    chapters:[1,2].map(n=>({id:'c'+i+'-'+n,title:'Capítulo '+n+' · '+(n===1?'Todo empieza con un mensaje':'Lo que nadie vio'),poll:{q:'¿Qué crees que pase después?',options:['Va a decir la verdad','Va a huir','Alguien los descubre'],votes:{}},
     messages:[
@@ -497,7 +497,7 @@ function messageHtml(w,m){
  const ch=charOf(w,m.who);
  const color=m.color||ch?.color||(m.side==='right'?'#ff5fa2':'#3f2070');
  const look=ch?.look||defaultLook();
- return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar"><img src="${avatarImg(look)}" alt=""></div></div></div>
+ return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar">${chibiFace(look)}</div></div></div>
  <div class="msg ${m.side==='right'?'right':'left'}" style="--bubble:${color};background:${color}"><div class="who">${esc(m.who)}</div>
  ${m.img?`<img src="${m.img}" alt="${esc(m.caption||'Foto de la historia')}">`:''}${esc(m.text)}${m.caption?`<div class="caption">${esc(m.caption)}</div>`:''}</div></div>`;
 }
@@ -566,7 +566,7 @@ function phoneWindowHtml(w,msgs){
  const names=phoneParticipants(w,msgs);
  const shown=msgs.slice(0,phoneState.shown);
  return `<section class="phone-window" aria-label="Teléfono de la historia">
- <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar"><img src="${avatarImg(ch?.look)}" alt=""></div></div>`}).join('')}
+ <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar">${chibiFace(ch?.look)}</div></div>`}).join('')}
  <div class="grow"><b>${esc(names.join(', '))}</b><div class="meta">${names.length>1?'Grupo':'En línea'} · mensajes por teléfono</div></div>
  <button class="icon-btn" onclick="closePhone()" aria-label="Cerrar teléfono">✕</button></div>
  <div class="phone-chat">${shown.map(m=>messageHtml(w,m)).join('')}
@@ -1348,6 +1348,339 @@ function showTutorial(force){
  <button class="primary" onclick="${i<steps.length-1?'window._tutNext()':'closeModal()'}">${i<steps.length-1?'Siguiente →':'¡A leer! 🐱'}</button></div></div>`};
  window._tutNext=()=>{i++;draw()};draw();
 }
+
+/* ===== Vestidor y Mi cuenta como la original (video de Vanesa) ===== */
+function defaultLook(){return{skin:'#ffe3c2',hair:'#ff5fa2',hairStyle:'coletas',outfit:'#a855f7',outfitStyle:'idol',accessory:'flor',eyes:'#ff5fa2',expr:'timido',room:'jardin',dressV2:true}}
+const LOOK_PRESETS=[
+ {id:'castana',label:'Castaña',look:{skin:'#ffe3c2',hair:'#5b3427',hairStyle:'largo',outfit:'#3f2070',outfitStyle:'urbano',accessory:'nada',eyes:'#5b3427',expr:'feliz',room:'cuarto'}},
+ {id:'mono-rosa',label:'Moño rosa',look:{skin:'#ffe3c2',hair:'#2b1a24',hairStyle:'largo',outfit:'#ff5fa2',outfitStyle:'uniforme',accessory:'mono',eyes:'#4a2436',expr:'feliz',room:'escuela'}},
+ {id:'gamer',label:'Gamer',look:{skin:'#ffd9b3',hair:'#2b1a24',hairStyle:'corto',outfit:'#38bdf8',outfitStyle:'gamer',accessory:'audifonos',eyes:'#4a2436',expr:'serio',room:'cuarto'}},
+ {id:'rosa-idol',label:'Rosa idol',look:{skin:'#ffe3c2',hair:'#ff5fa2',hairStyle:'coletas',outfit:'#a855f7',outfitStyle:'idol',accessory:'flor',eyes:'#ff5fa2',expr:'timido',room:'jardin'}},
+ {id:'gorra-verde',label:'Gorra verde',look:{skin:'#c68642',hair:'#4a2c17',hairStyle:'coletas',outfit:'#22c55e',outfitStyle:'hoodie',accessory:'gorra',eyes:'#5b3427',expr:'feliz',room:'jardin'}},
+ {id:'brujita',label:'Brujita',look:{skin:'#ffe3c2',hair:'#8b5cf6',hairStyle:'largo',outfit:'#4c1d95',outfitStyle:'bruja',accessory:'sombrero',eyes:'#7c3aed',expr:'serio',room:'noche'}}];
+const ROPA=[['urbano','🖤 Urbano'],['uniforme','🎒 Uniforme'],['hoodie','🧥 Hoodie'],['vestido','👗 Vestido'],['princesa','👑 Princesa'],['idol','🎤 Idol'],['bruja','🧙‍♀️ Brujita'],['gamer','🎧 Gamer'],['pijama','🌙 Pijama'],['fiesta','✨ Fiesta']];
+const PELO=[['largo','Largo liso'],['ondulado','Ondulado'],['coletas','Coletas'],['trenza','Trenza'],['monoalto','Moño alto'],['bob','Bob'],['corto','Corto']];
+const CARA=[['feliz','😊 Feliz'],['serio','😐 Serio'],['timido','🥹 Tímido'],['enojado','😠 Enojado'],['sorprendido','😲 Sorprendido'],['triste','😢 Triste']];
+const EXTRAS=[['nada','🚫 Nada'],['gargantilla','⛓️ Gargantilla'],['mono','🎀 Moño'],['diadema','🌼 Diadema'],['lentes','👓 Lentes'],['gorra','🧢 Gorra'],['flor','🌸 Flor'],['corona','👑 Corona'],['luna','🌙 Luna'],['audifonos','🎧 Audífonos'],['sombrero','🎩 Sombrero bruja']];
+const CUARTOS=[['cuarto','🛏️ Mi cuarto'],['jardin','🌸 Jardín'],['noche','🌙 Noche'],['playa','🏖️ Playa'],['escuela','🎒 Escuela'],['galaxia','🪐 Galaxia']];
+const HAIR_COLORS=['#ff5fa2','#ff8fbf','#5b3427','#2b1a24','#c2410c','#f59e0b','#8b5cf6','#2563eb','#059669','#e5e7eb'];
+const EYE_COLORS=['#5b3427','#2b1a24','#b45309','#38bdf8','#22c55e','#8b5cf6','#ff5fa2','#ef4444','#f59e0b','#64748b'];
+const SKINS=['#fff1dd','#ffe3c2','#ffd9b3','#eab892','#c68642','#8d5524'];
+function migrateLook(u){
+ if(!u||!u.look||u.look.dressV2)return;
+ const map={'rosa-vestido':3,'coletas-rosa':3,'cafe-uniforme':0,'chico-uniforme':2,'morada-bruja':5,'negra-gotica':5,'chico-gamer':2,'azul-corto':2,'verde-mono':4,'pelirroja':0,'dorada-fiesta':3,'luna-pijama':5};
+ const p=LOOK_PRESETS[u.username===CREATOR?3:(map[u.look.avatarId]??3)];
+ u.look={...defaultLook(),...p.look};
+}
+function roomSvg(room){
+ if(room==='cuarto')return `<rect width="300" height="380" fill="#fde7f3"/><rect y="300" width="300" height="80" fill="#f3c6a5"/><rect x="18" y="36" width="86" height="104" rx="12" fill="#fff" stroke="#f9a8d4" stroke-width="6"/><circle cx="46" cy="66" r="14" fill="#ffd166"/><path d="M18 118 Q60 84 104 118 L104 140 L18 140Z" fill="#86efac"/><rect x="206" y="52" width="72" height="12" rx="6" fill="#d97706"/><circle cx="242" cy="34" r="17" fill="#f9a8d4"/><circle cx="228" cy="18" r="8" fill="#f9a8d4"/><circle cx="256" cy="18" r="8" fill="#f9a8d4"/><circle cx="236" cy="32" r="3" fill="#7f1d3a"/><circle cx="248" cy="32" r="3" fill="#7f1d3a"/><ellipse cx="150" cy="348" rx="104" ry="24" fill="#f9a8d4" opacity=".65"/>`;
+ if(room==='noche')return `<rect width="300" height="380" fill="#1e1b4b"/><circle cx="248" cy="58" r="26" fill="#fef3c7"/><circle cx="236" cy="50" r="23" fill="#1e1b4b"/><g fill="#fff"><circle cx="36" cy="48" r="3"/><circle cx="86" cy="90" r="2.5"/><circle cx="200" cy="110" r="3"/><circle cx="52" cy="150" r="2.5"/><circle cx="268" cy="150" r="2.5"/></g><path d="M0 318 Q80 282 160 312 Q240 340 300 310 L300 380 L0 380Z" fill="#312e81"/><g fill="#ff8fbf"><circle cx="44" cy="336" r="5"/><circle cx="252" cy="342" r="5"/></g>`;
+ if(room==='playa')return `<rect width="300" height="380" fill="#bae6fd"/><circle cx="252" cy="52" r="27" fill="#ffd166"/><rect y="196" width="300" height="86" fill="#38bdf8"/><path d="M0 214 Q40 202 80 214 T160 214 T240 214 T320 214" stroke="#fff" stroke-width="6" fill="none"/><path d="M0 282 Q150 258 300 282 L300 380 L0 380Z" fill="#fde68a"/><path d="M28 300 Q22 210 52 160" stroke="#92400e" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M52 160 Q16 128 -8 146 M52 160 Q60 118 96 112 M52 160 Q92 140 112 162" stroke="#22c55e" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+ if(room==='escuela')return `<rect width="300" height="380" fill="#fef3c7"/><rect x="16" y="42" width="118" height="96" rx="8" fill="#166534" stroke="#92400e" stroke-width="7"/><path d="M34 76 Q58 64 82 76 M34 104 Q58 92 82 104" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="204" y="42" width="78" height="104" rx="8" fill="#bae6fd" stroke="#fff" stroke-width="6"/><circle cx="258" cy="72" r="15" fill="#ffd166"/><circle cx="150" cy="40" r="17" fill="#fff" stroke="#d97706" stroke-width="5"/><path d="M150 40 L150 29 M150 40 L159 45" stroke="#7f1d3a" stroke-width="4" stroke-linecap="round"/><rect y="306" width="300" height="74" fill="#d6a05a"/><rect x="18" y="272" width="86" height="14" rx="6" fill="#b45309"/><rect x="202" y="272" width="86" height="14" rx="6" fill="#b45309"/>`;
+ if(room==='galaxia')return `<rect width="300" height="380" fill="#2e1065"/><g fill="#fff"><circle cx="36" cy="52" r="3"/><circle cx="96" cy="34" r="2.5"/><circle cx="210" cy="76" r="3"/><circle cx="264" cy="150" r="2.5"/><circle cx="48" cy="168" r="2.5"/></g><circle cx="248" cy="66" r="27" fill="#c084fc"/><ellipse cx="248" cy="72" rx="48" ry="13" fill="none" stroke="#ffd166" stroke-width="7" transform="rotate(-14 248 72)"/><path d="M0 330 Q150 296 300 330 L300 380 L0 380Z" fill="#4c1d95"/>`;
+ return `<rect width="300" height="380" fill="#bfe6ff"/><circle cx="252" cy="54" r="28" fill="#ffd166"/><ellipse cx="66" cy="62" rx="42" ry="22" fill="#fff" opacity=".9"/><rect x="34" y="150" width="15" height="150" rx="7" fill="#92400e"/><circle cx="42" cy="126" r="48" fill="#f9a8d4"/><circle cx="82" cy="150" r="34" fill="#fbcfe8"/><path d="M0 302 Q150 278 300 302 L300 380 L0 380Z" fill="#7ed37e"/><g><circle cx="36" cy="338" r="6" fill="#ff5fa2"/><circle cx="262" cy="346" r="6" fill="#ffd166"/><circle cx="226" cy="326" r="5" fill="#fff"/></g>`;
+}
+function chibiInner(look={}){
+ const l={...defaultLook(),...look},H=l.hair,S=l.skin;
+ const hairBack=l.hairStyle==='corto'?`<path d="M92 118 Q86 34 150 30 Q214 34 208 118 L192 122 Q198 66 150 62 Q102 66 108 122Z" fill="${H}"/>`
+  :l.hairStyle==='bob'?`<path d="M88 176 Q80 36 150 30 Q220 36 212 176 L186 176 Q196 92 178 66 Q150 52 122 66 Q104 92 114 176Z" fill="${H}"/>`
+  :l.hairStyle==='coletas'?`<ellipse cx="82" cy="168" rx="27" ry="86" fill="${H}"/><ellipse cx="218" cy="168" rx="27" ry="86" fill="${H}"/><path d="M90 118 Q88 32 150 30 Q212 32 210 118 Q188 64 150 62 Q112 64 90 118Z" fill="${H}"/><circle cx="92" cy="76" r="11" fill="#a855f7"/><circle cx="208" cy="76" r="11" fill="#a855f7"/>`
+  :l.hairStyle==='monoalto'?`<circle cx="150" cy="34" r="30" fill="${H}"/><path d="M90 118 Q88 42 150 40 Q212 42 210 118 Q188 68 150 66 Q112 68 90 118Z" fill="${H}"/>`
+  :l.hairStyle==='trenza'?`<path d="M88 210 Q80 36 150 30 Q220 36 212 150 L196 150 Q200 82 178 64 Q150 52 122 64 Q100 84 104 210Z" fill="${H}"/><g fill="${H}"><ellipse cx="208" cy="178" rx="19" ry="26"/><ellipse cx="198" cy="222" rx="17" ry="24"/><ellipse cx="208" cy="264" rx="15" ry="22"/></g><circle cx="204" cy="292" r="9" fill="#ff5fa2"/>`
+  :l.hairStyle==='ondulado'?`<path d="M84 252 Q66 200 84 158 Q66 110 88 70 Q104 30 150 30 Q196 30 212 70 Q234 110 216 158 Q234 200 216 252 L188 252 Q202 160 186 84 Q150 60 114 84 Q98 160 112 252Z" fill="${H}"/>`
+  :`<path d="M86 258 Q78 36 150 30 Q222 36 214 258 L186 258 Q198 120 180 70 Q150 54 120 70 Q102 120 114 258Z" fill="${H}"/>`;
+ const skirt=['uniforme','vestido','princesa','idol','bruja','fiesta'].includes(l.outfitStyle);
+ const legs=skirt?`<rect x="122" y="282" width="20" height="58" rx="9" fill="${S}"/><rect x="158" y="282" width="20" height="58" rx="9" fill="${S}"/><rect x="120" y="322" width="24" height="16" rx="6" fill="#fff"/><rect x="156" y="322" width="24" height="16" rx="6" fill="#fff"/><ellipse cx="130" cy="350" rx="21" ry="11" fill="#3b214f"/><ellipse cx="170" cy="350" rx="21" ry="11" fill="#3b214f"/>`
+  :`<path d="M116 258 L142 258 L140 338 L114 338Z" fill="${l.outfitStyle==='pijama'?'#c4b5fd':'#334155'}"/><path d="M158 258 L184 258 L186 338 L160 338Z" fill="${l.outfitStyle==='pijama'?'#c4b5fd':'#334155'}"/><ellipse cx="126" cy="350" rx="23" ry="11" fill="#fff"/><ellipse cx="174" cy="350" rx="23" ry="11" fill="#fff"/>`;
+ const torso={
+  urbano:`<path d="M104 196 Q150 178 196 196 L204 272 L96 272Z" fill="#ff8fbf"/><path d="M128 190 L172 190 L176 272 L124 272Z" fill="#fff"/><path d="M104 196 L128 190 L124 272 L96 272Z M196 196 L172 190 L176 272 L204 272Z" fill="#db2777"/>`,
+  uniforme:`<path d="M104 196 Q150 178 196 196 L200 252 L100 252Z" fill="#ff5fa2"/><path d="M132 188 L150 208 L168 188 L160 182 L140 182Z" fill="#fff"/><path d="M146 200 h8 l-2 34 h-4Z" fill="#a21caf"/><rect x="172" y="216" width="17" height="13" rx="3" fill="#ffd166"/><path d="M100 252 L200 252 L216 300 L84 300Z" fill="#1e2a4a"/>`,
+  hoodie:`<path d="M102 198 Q150 176 198 198 L204 276 L96 276Z" fill="#a855f7"/><path d="M122 184 Q150 204 178 184 L172 168 Q150 182 128 168Z" fill="#7c3aed"/><rect x="124" y="238" width="52" height="30" rx="10" fill="#9333ea"/><path d="M138 202 v22 M162 202 v22" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  vestido:`<path d="M110 194 Q150 180 190 194 L222 302 Q150 322 78 302Z" fill="#ff8fbf"/><path d="M110 194 Q150 216 190 194 L184 178 Q150 192 116 178Z" fill="#fff"/><path d="M92 282 Q150 300 208 282 L216 302 Q150 322 84 302Z" fill="#ff5fa2"/><circle cx="150" cy="238" r="10" fill="#ffd166"/>`,
+  princesa:`<path d="M112 194 Q150 180 188 194 L232 316 Q150 338 68 316Z" fill="#fbcfe8"/><path d="M112 194 Q150 220 188 194 L206 316 Q150 330 94 316Z" fill="#ff8fbf" opacity=".75"/><path d="M112 194 Q150 216 188 194 L182 176 Q150 192 118 176Z" fill="#fff"/><g fill="#ffd166"><path d="M118 262 l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z"/><path d="M176 286 l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z"/></g>`,
+  idol:`<path d="M108 194 Q150 180 192 194 L218 300 Q150 318 82 300Z" fill="#a855f7"/><path d="M108 194 Q150 214 192 194 L186 176 Q150 190 114 176Z" fill="#c084fc"/><rect x="104" y="244" width="92" height="20" rx="9" fill="#fff"/><circle cx="150" cy="254" r="9" fill="#ffd166"/><path d="M150 206 l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z" fill="#ffd166"/><path d="M90 286 Q150 302 210 286 L214 300 Q150 316 86 300Z" fill="#fff"/>`,
+  bruja:`<path d="M108 194 Q150 180 192 194 L220 304 Q150 322 80 304Z" fill="#4c1d95"/><path d="M150 210 l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z" fill="#ffd166"/><path d="M92 288 Q150 304 208 288 L214 304 Q150 320 86 304Z" fill="#312e81"/>`,
+  gamer:`<path d="M102 198 Q150 176 198 198 L204 276 L96 276Z" fill="#38bdf8"/><rect x="118" y="222" width="64" height="38" rx="12" fill="#111827"/><circle cx="134" cy="241" r="6" fill="#5eead4"/><circle cx="166" cy="241" r="6" fill="#ff5fa2"/><path d="M126 198 v18 M174 198 v18" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  pijama:`<path d="M104 196 Q150 178 196 196 L202 282 L98 282Z" fill="#c4b5fd"/><path d="M164 214 a20 20 0 1 0 10 26 a24 24 0 0 1 -10 -26" fill="#ffd166"/><g fill="#fff"><circle cx="124" cy="228" r="4"/><circle cx="138" cy="258" r="3.5"/><circle cx="178" cy="262" r="4"/></g>`,
+  fiesta:`<path d="M110 194 Q150 180 190 194 L224 306 Q150 326 76 306Z" fill="#f59e0b"/><path d="M110 194 Q150 216 190 194 L184 176 Q150 192 116 176Z" fill="#fef3c7"/><g fill="#fff7cc"><circle cx="122" cy="246" r="5"/><circle cx="160" cy="272" r="6"/><circle cx="186" cy="238" r="4"/></g>`}[l.outfitStyle]||'';
+ const brows=l.expr==='enojado'?'<path d="M104 104 L132 114 M196 104 L168 114" stroke="#3b214f" stroke-width="6" stroke-linecap="round"/>':l.expr==='triste'?'<path d="M106 108 L132 100 M194 108 L168 100" stroke="#3b214f" stroke-width="5" stroke-linecap="round"/>':'<path d="M106 102 Q119 95 132 102 M168 102 Q181 95 194 102" stroke="#3b214f" stroke-width="5" fill="none" stroke-linecap="round"/>';
+ const mouth={feliz:'<path d="M136 146 Q150 160 164 146 Q150 154 136 146" fill="#9d2c4f"/>',serio:'<path d="M138 152 H162" stroke="#9d2c4f" stroke-width="5" stroke-linecap="round"/>',timido:'<ellipse cx="150" cy="152" rx="7" ry="9" fill="#9d2c4f"/>',enojado:'<path d="M138 156 Q150 146 162 156" fill="none" stroke="#9d2c4f" stroke-width="5" stroke-linecap="round"/>',sorprendido:'<ellipse cx="150" cy="154" rx="10" ry="14" fill="#9d2c4f"/>',triste:'<path d="M137 158 Q150 146 163 158" fill="none" stroke="#9d2c4f" stroke-width="5" stroke-linecap="round"/>'}[l.expr]||'';
+ const blushOp=l.expr==='timido'?.85:.5;
+ const extra={
+  gargantilla:'<path d="M126 178 Q150 192 174 178 L174 190 Q150 204 126 190Z" fill="#fff"/><circle cx="150" cy="194" r="8" fill="#ffd166"/>',
+  mono:'<path d="M196 58 L232 40 L228 78Z M196 58 L164 38 L166 78Z" fill="#ff5fa2"/><circle cx="196" cy="58" r="12" fill="#db2777"/>',
+  diadema:'<path d="M98 92 Q150 34 202 92" fill="none" stroke="#ffd166" stroke-width="9"/><g fill="#ff8fbf"><circle cx="116" cy="62" r="10"/><circle cx="150" cy="50" r="11"/><circle cx="184" cy="62" r="10"/></g>',
+  lentes:'<g fill="none" stroke="#7c3aed" stroke-width="6"><circle cx="119" cy="122" r="27"/><circle cx="181" cy="122" r="27"/><path d="M146 118 Q150 112 154 118"/></g>',
+  gorra:'<path d="M94 82 Q100 34 150 34 Q200 34 206 82Z" fill="#22c55e"/><ellipse cx="150" cy="84" rx="76" ry="15" fill="#15803d"/><text x="150" y="72" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">7</text>',
+  flor:'<g fill="#ff8fbf"><circle cx="208" cy="66" r="14"/><circle cx="190" cy="80" r="14"/><circle cx="226" cy="80" r="14"/><circle cx="208" cy="94" r="14"/></g><circle cx="208" cy="80" r="10" fill="#ffd166"/>',
+  corona:'<path d="M112 48 L128 14 L150 40 L172 12 L188 48 L182 64 L118 64Z" fill="#ffd166" stroke="#d97706" stroke-width="4"/><circle cx="150" cy="48" r="7" fill="#ff5fa2"/>',
+  luna:'<path d="M216 34 a26 26 0 1 0 14 36 a30 30 0 0 1 -14 -36" fill="#ffd166"/>',
+  audifonos:'<path d="M88 124 Q92 44 150 42 Q208 44 212 124" fill="none" stroke="#111827" stroke-width="13"/><rect x="72" y="112" width="32" height="56" rx="16" fill="#38bdf8"/><rect x="196" y="112" width="32" height="56" rx="16" fill="#38bdf8"/>',
+  sombrero:'<ellipse cx="150" cy="66" rx="88" ry="19" fill="#312e81"/><path d="M112 66 L134 2 L168 2 L190 66Z" fill="#4c1d95"/><rect x="112" y="50" width="78" height="16" fill="#ffd166"/>'}[l.accessory]||'';
+ return `${hairBack}${legs}
+ <path d="M108 204 Q84 238 78 272 M192 204 Q216 238 222 272" stroke="${S}" stroke-width="24" stroke-linecap="round" fill="none"/>
+ <path d="M108 204 Q92 224 86 244 M192 204 Q208 224 214 244" stroke="${l.outfitStyle==='uniforme'?'#ff5fa2':l.outfitStyle==='gamer'?'#38bdf8':l.outfitStyle==='hoodie'||l.outfitStyle==='idol'?'#a855f7':'#ff8fbf'}" stroke-width="27" stroke-linecap="round" fill="none"/>
+ ${torso}
+ <rect x="134" y="158" width="32" height="34" rx="12" fill="${S}"/>
+ <ellipse cx="150" cy="112" rx="62" ry="66" fill="${S}"/>
+ <path d="M88 104 Q96 42 150 42 Q204 42 212 104 Q188 66 150 66 Q112 66 88 104Z" fill="${H}"/>
+ <path d="M104 62 Q128 48 158 52" stroke="rgba(255,255,255,.4)" stroke-width="7" fill="none" stroke-linecap="round"/>
+ ${brows}
+ <ellipse cx="119" cy="122" rx="13" ry="18" fill="#fff"/><ellipse cx="181" cy="122" rx="13" ry="18" fill="#fff"/>
+ <ellipse cx="119" cy="124" rx="10" ry="15" fill="${l.eyes}"/><ellipse cx="181" cy="124" rx="10" ry="15" fill="${l.eyes}"/>
+ <circle cx="119" cy="126" r="5" fill="#2b1420"/><circle cx="181" cy="126" r="5" fill="#2b1420"/>
+ <circle cx="123" cy="117" r="4" fill="#fff"/><circle cx="185" cy="117" r="4" fill="#fff"/>
+ <path d="M104 112 Q119 100 134 112 M166 112 Q181 100 196 112" stroke="#2b1420" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <circle cx="101" cy="144" r="12" fill="#ff8fbf" opacity="${blushOp}"/><circle cx="199" cy="144" r="12" fill="#ff8fbf" opacity="${blushOp}"/>
+ ${mouth}${extra}`;
+}
+function chibiFull(look={},scene=true){
+ const l={...defaultLook(),...look};
+ return `<svg class="chibi-full" viewBox="0 0 300 380" role="img" aria-label="Avatar chibi de cuerpo completo">${scene?roomSvg(l.room):''}${chibiInner(l)}</svg>`;
+}
+function chibiFace(look={}){
+ const l={...defaultLook(),...look};
+ return `<svg class="chibi-face" viewBox="58 8 184 184" role="img" aria-label="Avatar chibi"><rect x="58" y="8" width="184" height="184" fill="#3f2070"/>${chibiInner(l)}</svg>`;
+}
+function avatarImg(look){return 'data:image/svg+xml;utf8,'+encodeURIComponent(chibiFull(look||{}))}
+function avatarHtml(x,size=''){
+ if(!x)return `<div class="avatar-wrap ${size}"><div class="avatar">${lunaSvg()}</div></div>`;
+ migrateLook(x);
+ const frame=x.username===CREATOR?'creadora':(x.frame||'escritora');
+ const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:chibiFace(x.look);
+ const luxe=['dorado','creadora','galaxia','estrellas','amatista'].includes(frame);
+ return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div>${luxe?'<span class="frame-wings" aria-hidden="true"></span><span class="frame-sparkles" aria-hidden="true">✦&nbsp;&nbsp;✦</span>':''}<div class="frame-ring frame-${frame}"></div></div>`;
+}
+/* Vestidor: Ropa / Pelo / Cara / Extras / Cuarto / Con IA */
+let dressOpen=false,dressTab='ropa';
+function dressName(){return dressTarget&&dressTarget.type==='char'?draft.characters[dressTarget.i].name:(me?me.name:'')}
+function dressApply(){if(dressTarget&&dressTarget.type==='char')draftDirty();else save()}
+function dressRerender(){
+ const y=window.scrollY;
+ if(dressTarget&&dressTarget.type==='char')renderDress();else render();
+ window.scrollTo(0,y);
+}
+function dressSet(key,value){const look=dressLook();look[key]=value;look.dressV2=true;delete look.avatarId;dressApply();dressRerender()}
+function dressTabGo(tab){dressTab=tab;dressRerender()}
+function lookSorpresa(){
+ const pick=a=>a[Math.floor(Math.random()*a.length)][0];
+ const look=dressLook();
+ Object.assign(look,{outfitStyle:pick(ROPA),hairStyle:pick(PELO),expr:pick(CARA),accessory:pick(EXTRAS),room:pick(CUARTOS),
+  hair:HAIR_COLORS[Math.floor(Math.random()*HAIR_COLORS.length)],eyes:EYE_COLORS[Math.floor(Math.random()*EYE_COLORS.length)],dressV2:true});
+ delete look.avatarId;dressApply();dressRerender();toast('¡Look sorpresa! 🎲✨');
+}
+function dressCard(on,onclick,inner,label,wide=false){
+ return `<button class="dress-card ${wide?'wide':''} ${on?'on':''}" onclick="${onclick}"><span class="dress-thumb">${inner}</span><span class="dress-label">${label}</span></button>`;
+}
+function vestidorHtml(){
+ const look={...defaultLook(),...dressLook()};
+ const tabs=[['ropa','👕','Ropa'],['pelo','💇','Pelo'],['cara','😊','Cara'],['extras','✨','Extras'],['cuarto','🏠','Cuarto'],['ia','🪄','Con IA']];
+ let body='';
+ if(dressTab==='ropa')body=`<div class="dress-grid">${ROPA.map(([id,label])=>dressCard(look.outfitStyle===id,`dressSet('outfitStyle','${id}')`,chibiFull({...look,outfitStyle:id}),label)).join('')}</div>`;
+ else if(dressTab==='pelo')body=`<div class="dress-grid">${PELO.map(([id,label])=>dressCard(look.hairStyle===id,`dressSet('hairStyle','${id}')`,chibiFull({...look,hairStyle:id}),label)).join('')}</div>
+  <h3 class="dress-sub">Color de pelo 🎨</h3><div class="swatches">${HAIR_COLORS.map(c=>`<button class="swatch ${look.hair===c?'on':''}" style="background:${c}" onclick="dressSet('hair','${c}')" aria-label="Pelo ${c}"></button>`).join('')}</div>`;
+ else if(dressTab==='cara')body=`<div class="dress-grid">${CARA.map(([id,label])=>dressCard(look.expr===id,`dressSet('expr','${id}')`,chibiFull({...look,expr:id}),label)).join('')}</div>
+  <h3 class="dress-sub">Color de ojos 👀</h3><div class="swatches">${EYE_COLORS.map(c=>`<button class="swatch ${look.eyes===c?'on':''}" style="background:${c}" onclick="dressSet('eyes','${c}')" aria-label="Ojos ${c}"></button>`).join('')}</div>
+  <h3 class="dress-sub">Tono de piel 🤲</h3><div class="swatches">${SKINS.map(c=>`<button class="swatch ${look.skin===c?'on':''}" style="background:${c}" onclick="dressSet('skin','${c}')" aria-label="Piel ${c}"></button>`).join('')}</div>`;
+ else if(dressTab==='extras')body=`<div class="dress-grid">${EXTRAS.map(([id,label])=>dressCard(look.accessory===id,`dressSet('accessory','${id}')`,chibiFull({...look,accessory:id}),label)).join('')}</div>`;
+ else if(dressTab==='cuarto')body=`<p class="dress-room-note">Elige dónde posa tu avatar de cuerpo completo 🏠</p>
+  <div class="dress-grid two">${CUARTOS.map(([id,label])=>dressCard(look.room===id,`dressSet('room','${id}')`,chibiFull({...look,room:id}),label,true)).join('')}</div>`;
+ else body=`<section class="ia-card"><h3>📷 Desde una foto</h3>
+   <p>Sube una foto tuya o de quien quieras y la IA crea un avatar con su pelo, su ropa y su expresión. La foto solo se usa para crear el look.</p>
+   <label class="ia-upload">🖼️ Subir foto de mi galería 📸<input type="file" accept="image/*" hidden onchange="avatarFromPhoto(this)"></label></section>
+  <section class="ia-card"><h3>🪄 Desde una descripción</h3>
+   <label>¿Cómo es tu personaje?</label>
+   <textarea id="iaDesc" rows="3" placeholder="Ej. pelo rosa en coletas, vestido de princesa, tímida, en la playa…">${esc(me&&isCreator()&&dressTarget&&dressTarget.type==='me'?'#creadora':'')}</textarea>
+   <button class="ia-create" onclick="avatarFromDesc()">✨ Crear avatar con IA</button></section>
+  <p class="dress-save-note">Cuando te encante el look, guarda tu perfil abajo 💗</p>`;
+ return `<div class="vestidor">
+  <div class="dress-stage">${chibiFull(look)}<div class="dress-stage-name">${esc(dressName())}</div>
+   <button class="look-sorpresa" onclick="lookSorpresa()">🎲 Look sorpresa</button></div>
+  <div class="dress-tabs">${tabs.map(([id,ic,label])=>`<button class="${dressTab===id?'on':''}" onclick="dressTabGo('${id}')"><span>${ic}</span>${label}</button>`).join('')}</div>
+  ${body}</div>`;
+}
+function avatarFromDesc(){
+ const t=(document.getElementById('iaDesc')?.value||'').toLowerCase();
+ const look=dressLook();
+ const has=(...ws)=>ws.some(w=>t.includes(w));
+ if(has('coletas','dos colas'))look.hairStyle='coletas';else if(has('trenza'))look.hairStyle='trenza';
+ else if(has('moño alto','mono alto','chongo'))look.hairStyle='monoalto';else if(has('bob','corto'))look.hairStyle=t.includes('bob')?'bob':'corto';
+ else if(has('ondulado','rizado'))look.hairStyle='ondulado';else if(has('largo'))look.hairStyle='largo';
+ const colors=[['rosa','#ff5fa2'],['morado','#8b5cf6'],['azul','#2563eb'],['verde','#059669'],['negro','#2b1a24'],['café','#5b3427'],['cafe','#5b3427'],['rubio','#f59e0b'],['pelirrojo','#c2410c'],['rojo','#c2410c'],['blanco','#e5e7eb']];
+ for(const[w,c]of colors)if(t.includes(w)){look.hair=c;look.eyes=c;break}
+ if(has('bruja')){look.outfitStyle='bruja';look.accessory='sombrero'}else if(has('gamer','audífonos','audifonos')){look.outfitStyle='gamer';look.accessory='audifonos'}
+ else if(has('princesa')){look.outfitStyle='princesa';look.accessory='corona'}else if(has('uniforme','escuela'))look.outfitStyle='uniforme';
+ else if(has('hoodie','sudadera'))look.outfitStyle='hoodie';else if(has('urbano'))look.outfitStyle='urbano';
+ else if(has('pijama'))look.outfitStyle='pijama';else if(has('fiesta','dorado'))look.outfitStyle='fiesta';
+ else if(has('vestido'))look.outfitStyle='vestido';else if(has('idol','cantante'))look.outfitStyle='idol';
+ if(has('feliz','alegre'))look.expr='feliz';else if(has('triste'))look.expr='triste';else if(has('enojad'))look.expr='enojado';
+ else if(has('sorprendid'))look.expr='sorprendido';else if(has('serio','seria'))look.expr='serio';else if(has('tímid','timid'))look.expr='timido';
+ if(has('playa','mar'))look.room='playa';else if(has('noche','luna'))look.room='noche';else if(has('escuela','salón','salon'))look.room='escuela';
+ else if(has('galaxia','espacio'))look.room='galaxia';else if(has('cuarto','habitación','habitacion'))look.room='cuarto';else if(has('jardín','jardin'))look.room='jardin';
+ if(has('lentes'))look.accessory='lentes';else if(has('gorra'))look.accessory='gorra';else if(has('moño','mono'))look.accessory='mono';
+ else if(has('flor'))look.accessory='flor';else if(has('gargantilla'))look.accessory='gargantilla';
+ look.dressV2=true;delete look.avatarId;dressApply();dressRerender();toast('¡Avatar creado con IA! ✨');
+}
+async function avatarFromPhoto(input){
+ const f=input.files[0];if(!f)return;
+ const url=URL.createObjectURL(f);const img=new Image();
+ img.onload=()=>{
+  try{
+   const cv=document.createElement('canvas');cv.width=cv.height=48;const cx=cv.getContext('2d');
+   cx.drawImage(img,0,0,48,48);const d=cx.getImageData(0,0,48,48).data;
+   const avg=(x0,y0,x1,y1)=>{let r=0,g=0,b=0,n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*48+x)*4;r+=d[i];g+=d[i+1];b+=d[i+2];n++}return'#'+[r/n,g/n,b/n].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')};
+   const look=dressLook();
+   look.hair=avg(6,2,42,14);look.eyes=look.hair;
+   const outfit=avg(14,32,34,46);
+   look.outfit=outfit;look.dressV2=true;delete look.avatarId;
+   dressApply();dressRerender();toast('¡Avatar creado desde tu foto! 📸✨');
+  }catch{toast('No pude leer esa foto 🥹 Prueba con otra')}
+  URL.revokeObjectURL(url);
+ };
+ img.onerror=()=>toast('No pude leer esa foto 🥹 Prueba con otra');
+ img.src=url;
+}
+function dressMe(){dressTarget={type:'me'};dressOpen=!dressOpen;render()}
+function dressCharacter(i){dressTarget={type:'char',i};renderDress()}
+function renderDress(){
+ document.getElementById('modal').innerHTML=`<div class="sheet dress-sheet"><div class="row"><h3 class="grow">👗 Vestir personaje</h3><button class="icon-btn" onclick="closeModal();render()">✕</button></div>
+ ${vestidorHtml()}
+ <button class="primary" style="width:100%;margin-top:1rem" onclick="closeModal();render();toast('Look guardado ✨')">Listo, así me gusta</button></div>`;
+}
+function pickAvatar(i){
+ me.look={...defaultLook(),...LOOK_PRESETS[i].look};save();render();toast('Avatar puesto ✨');
+}
+function randomAvatar(){
+ const p=LOOK_PRESETS[Math.floor(Math.random()*LOOK_PRESETS.length)];
+ me.look={...defaultLook(),...p.look};save();render();toast('Avatar sorpresa 🎲');
+}
+function presetOn(p){
+ const l={...defaultLook(),...me.look};
+ return ['hair','hairStyle','outfitStyle','accessory'].every(k=>l[k]===p.look[k]);
+}
+/* Mi cuenta como la original */
+function vAccount(){
+ if(!me)return `<section class="hero"><h2>Bienvenida a NekoChat 🐱</h2><p>Crea tu cuenta para escribir, comentar, seguir autoras y guardar tu biblioteca.</p>${lunaSvg('hero-luna')}</section>
+ <div class="card"><h3>Crear cuenta nueva</h3>
+ <label>Tu nombre</label><input id="acName" placeholder="Amalia">
+ <label>@usuario</label><input id="acUser" placeholder="lenwan">
+ <label>Contraseña</label><input id="acPass" type="password" placeholder="La que tú elijas">
+ <button class="primary" style="width:100%" onclick="register()">Crear mi cuenta</button>
+ <p class="small" style="margin:1rem 0 .4rem">¿Ya tienes cuenta?</p>
+ <label>@usuario</label><input id="liUser"><label>Contraseña</label><input id="liPass" type="password">
+ <button style="width:100%" onclick="login()">Ya tengo cuenta · Entrar</button>
+ <button class="ghost" style="width:100%;margin-top:.55rem" onclick="go('discover')">Entrar como invitada (solo leer)</button></div>`;
+ migrateLook(me);
+ const badge=unreadSupport()+unreadNotifs();
+ const mine=S.stories.filter(s=>s.author===me.username);
+ const likes=mine.reduce((a,s)=>a+(s.likes||[]).length,0)+S.manhwas.filter(m=>m.author===me.username).reduce((a,m)=>a+(m.likes||[]).length,0);
+ const level=Math.max(1,Math.floor((me.points||0)/50)+1);
+ const fav=(me.favGenre||'Romance 💗').replace(/\s*\S+$/,'');
+ const bio=me.bio||(isCreator()?'#creadora':'');
+ return `<section class="account-banner">
+   ${me.bannerImg?`<img class="account-banner-img" src="${me.bannerImg}" alt="Mi banner">`:`<div class="account-banner-art">${chibiFull(me.look,false)}</div>`}
+   <div class="account-like"><span class="thumb">👍</span><b>${likes}</b></div>
+   <div class="account-banner-icons">
+    <button onclick="go('notifications')" aria-label="Notificaciones">🔔${badge?`<span class="badge abs">${badge}</span>`:''}</button>
+    <button onclick="go('messages')" aria-label="Mensajes">✉️</button>
+    <button onclick="go('settings')" aria-label="Ajustes">⚙️</button></div>
+   <label class="change-banner">🖼️ Cambiar banner 📸<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label>
+   ${me.bannerImg?`<button class="remove-banner" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>`:''}
+  </section>
+ <section class="account-head">
+  <div class="account-id">
+   <div class="account-avatar">${avatarHtml(me,'huge')}
+    <label class="camera-btn small-cam" aria-label="Elegir foto de perfil">📷<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label></div>
+   <div class="grow">
+    <h2 class="account-name">${nameHtml(me)}</h2>
+    <div class="account-user">@${esc(me.username)}</div>
+    <button class="checkin-btn" onclick="checkin()">📅 Check-in 🎁</button>
+   </div>
+  </div>
+  <div class="account-badges"><span class="lv-badge">Lv${level}</span>
+   <span class="author-badge">🌱 ${mine.length?'Autora':'Autora nueva'}</span>
+   ${isCreator()?'<span class="creator-badge">👑 Creadora</span>':''}</div>
+  <div class="fav-genre">💗 Le encanta el ${esc(fav)}</div>
+  ${mine.length?`<p class="account-bio">${esc(bio||'Autora de NekoChat 🐱')}</p>`:`<p class="account-bio">Publica tu primera obra para ganar la insignia ✍️ Autora.</p>`}
+  <div class="progress"><i style="width:${Math.min(100,((me.points||0)%50)*2)}%"></i></div>
+  <p class="small">Tu nivel sube escribiendo, publicando y recibiendo likes ✨</p>
+  ${bio?`<p class="account-tag">${esc(bio)}</p>`:''}
+  <div class="follow-row">
+   <button onclick="go('authors')"><b>${(me.following||[]).length}</b><span>Seguidos</span></button>
+   <button onclick="go('profile',{username:'${me.username}'})"><b>${followersOf(me.username)}</b><span>Seguidores</span></button>
+  </div>
+  <div class="account-actions">
+   <button class="community-btn" onclick="go('community')">👥 Comunidad</button>
+   <button class="edit-profile-btn" onclick="go('settings')">Editar perfil</button>
+  </div>
+  <div class="wallet">
+   <div class="stat"><b>${me.coins||0}</b><span class="meta">🪙 Monedas</span></div>
+   <div class="stat"><b>${me.points||0}</b><span class="meta">⭐ Puntos</span></div>
+   <div class="stat"><b>${me.coupons||0}</b><span class="meta">🎟️ Mis cupones</span></div>
+  </div>
+ </section>
+ <section class="benefits"><h3>Beneficios para ti 🎁</h3><p class="small" style="color:#e0e7ff">Monedas gratis con check-in, misiones de autora y comentarios. Leer siempre es gratis, sin planes de paga.</p></section>
+ <div class="menu-grid">
+  <button class="menu-item" onclick="go('shop')"><span class="ic">🛍️</span><b>Tienda</b><span class="meta">${me.coins||0} 🪙 monedas</span></button>
+  <button class="menu-item" onclick="go('streak')"><span class="ic">🔥</span><b>Mi racha</b><span class="meta">${streakCount()} días seguidos</span></button>
+  <button class="menu-item" onclick="go('messages')"><span class="ic">💬</span><b>Mensajes</b><span class="meta">Entre autoras</span></button>
+  <button class="menu-item" onclick="go('notifications')"><span class="ic">🔔</span><b>Notificaciones</b>${badge?`<span class="badge">${badge}</span>`:'<span class="meta">Obras y soporte</span>'}</button>
+  <button class="menu-item" onclick="go('support')"><span class="ic">💌</span><b>Ayuda y soporte</b>${unreadSupport()?`<span class="badge">${unreadSupport()}</span>`:'<span class="meta">Escríbele a la creadora</span>'}</button>
+  <button class="menu-item" onclick="go('stickers')"><span class="ic">🦄</span><b>Mis stickers</b><span class="meta">Paquetes para comentar</span></button>
+  <button class="menu-item" onclick="go('authors')"><span class="ic">✍️</span><b>Autoras</b><span class="meta">Con obras publicadas</span></button>
+  <button class="menu-item" onclick="go('community')"><span class="ic">🏆</span><b>Concursos</b><span class="meta">Vota e inscribe tu obra</span></button>
+  <button class="menu-item" onclick="go('settings')"><span class="ic">⚙️</span><b>Ajustes</b><span class="meta">Lectura y mi perfil</span></button>
+  ${isCreator()?`<button class="menu-item" onclick="go('panel')"><span class="ic">👑</span><b>Panel de creadora</b><span class="meta">Solo tú</span></button>
+  <button class="menu-item" onclick="go('uploadManhwa')"><span class="ic">🌙</span><b>Subir manhwa</b><span class="meta">Solo tú</span></button>`:''}
+ </div>
+ <p class="small" style="margin-top:1rem">${sharedDb?'✅ Base de datos compartida conectada: las cuentas de todas se guardan juntas.':'⚠️ Modo local: falta conectar la base de datos gratis en Vercel (ver README).'}</p>
+ <button class="pencil-fab" onclick="go('writing')" aria-label="Área de Escritura y Datos">✏️</button>`;
+}
+/* Ajustes como la original */
+function vSettings(){
+ const rs=me?.reading||{brightness:1,font:16,bg:'normal',speed:1};
+ if(me){migrateLook(me);if(!dressTarget||dressTarget.type!=='char')dressTarget={type:'me'}}
+ return `<div class="settings-head"><button class="back-arrow" onclick="go('account')" aria-label="Salir de Ajustes">←</button><h2>👤 Ajustes</h2></div>
+ ${me?`<section class="settings-banner">
+   ${me.bannerImg?`<img src="${me.bannerImg}" alt="Mi banner">`:`<div class="settings-banner-art">${chibiFull(me.look,false)}</div>`}
+   <label class="change-banner center">🖼️ Cambiar banner 📸<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label>
+   ${me.bannerImg?`<button class="remove-banner center" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>`:''}
+  </section>
+ <section class="card profile-photo-card"><div class="profile-photo-grid">
+ <div class="profile-photo-side">${avatarHtml(me,'big')}
+ <label class="camera-btn" aria-label="Elegir foto de perfil">📷<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label></div>
+ <div class="grow"><h3>Tu foto de perfil 📸</h3>
+ <p class="small">Toca la camarita y elige una foto de tu galería. Si no pones foto, se ve tu avatar vestible.</p>
+ <div class="profile-photo-actions">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
+ ${me.bannerImg?'<button class="danger" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>':''}</div></div></div></section>
+ <section class="card avatar-picker-card"><h3 style="text-align:center">Elige tu avatar</h3>
+ <div class="avatar-grid presets">${LOOK_PRESETS.map((p,i)=>`<button class="avatar-pick ${presetOn(p)?'on':''}" onclick="pickAvatar(${i})" aria-label="${p.label}"><span class="preset-circle">${chibiFace({...defaultLook(),...p.look})}</span></button>`).join('')}</div>
+ <button class="dice-btn" onclick="randomAvatar()" aria-label="Avatar sorpresa">🎲</button>
+ <div class="dress-stage main-stage">${chibiFull(me.look)}</div>
+ <button class="vestir-btn" onclick="dressMe()">👗 ${dressOpen?'Cerrar el vestidor':'Vestir mi avatar'}</button>
+ ${dressOpen?vestidorHtml():''}
+ <label class="field-label">Tu nombre o apodo</label><input id="setName" value="${esc(me.name)}">
+ <label class="field-label">Tu usuario</label><input id="setUser" value="@ ${esc(me.username)}" disabled>
+ <label class="field-label">Tu presentación (se ve en tu perfil de la comunidad)</label>
+ <textarea id="setBio" rows="2" placeholder="#creadora">${esc(me.bio||(isCreator()?'#creadora':''))}</textarea>
+ <label class="field-label">💗 Tu género favorito</label>
+ <div class="chips wrap">${GENRES.map(g=>`<button class="${(me.favGenre||'Romance 💗')===g?'on':''}" onclick="me.favGenre='${g}';save();render()">${g}</button>`).join('')}</div>
+ <button class="primary save-profile-btn" onclick="saveProfile()">Guardar perfil</button></section>`:''}
+ <section class="card"><h3>Ajustes de lectura 🌙</h3>
+ <label>Brillo · ${Math.round(rs.brightness*100)}%</label><input type="range" min="0.6" max="1.3" step="0.05" value="${rs.brightness}" onchange="setReading('brightness',Number(this.value))">
+ <label>Tamaño de letra · ${rs.font}px</label><input type="range" min="14" max="22" step="1" value="${rs.font}" onchange="setReading('font',Number(this.value))">
+ <label>Fondo de lectura</label><select onchange="setReading('bg',this.value)">
+ ${[['normal','Normal morado'],['noche','Noche'],['sepia','Sepia'],['negro','Negro']].map(([v,l])=>`<option value="${v}" ${rs.bg===v?'selected':''}>${l}</option>`).join('')}</select>
+ <label>Velocidad de voz alta</label><select onchange="setReading('speed',Number(this.value))">
+ ${[[0.8,'Lenta'],[1,'Normal'],[1.25,'Rápida']].map(([v,l])=>`<option value="${v}" ${rs.speed===v?'selected':''}>${l}</option>`).join('')}</select></section>
+ <section class="card"><h3>🔑 Recuperar contraseña</h3><p class="small">Crea un código de recuperación, apúntalo y guárdalo. Se muestra una sola vez.</p>
+ <button onclick="recoveryCode()">Crear mi código</button><p id="recoveryOut" class="small" style="margin-top:.5rem"></p></section>
+ <section class="card"><h3>🚫 Bloqueadas</h3>${(me?.blocked||[]).map(u=>`<div class="kv"><span>@${esc(u)}</span><button onclick="toggleBlock('${u}')">Desbloquear</button></div>`).join('')||'<p class="small">No has bloqueado a nadie.</p>'}</section>
+ <section class="card"><h3>📜 Términos y privacidad</h3><p class="small">NekoChat es para leer y crear cuentitos en chat. Cada cuenta es privada y separada. La sección +18 es solo para mayores de edad. Puedes reportar y bloquear. Las monedas se ganan gratis dentro de la app; leer es gratis y no hay planes de paga. Sube solo obras tuyas o con permiso. A futuro, las autoras con contrato podrían recibir ganancias según el rating y votos de sus obras.</p>
+ <button class="ghost" style="margin-top:.6rem" onclick="showTutorial(true)">🐱 Ver tutorial de Luna</button></section>
+ ${me?`<div class="logout-zone"><button class="primary" style="width:100%;padding:1rem" onclick="confirmLogout()">Cerrar sesión de @${esc(me.username)}</button></div>`:''}`;
+}
+
 /* ---------- Render ---------- */
 function render(keepFocus){
  const app=document.getElementById('app');
