@@ -144,39 +144,156 @@ function avatarHtml(x,size=''){
  const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:chibiSvg(x.look);
  return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div><div class="frame-ring frame-${frame}"></div></div>`;
 }
+/* Portadas ilustradas estilo anime/manhwa, propias de NekoChat */
+function animeBust(x,y,s,hair,outfit,opts={}){
+ const skin=opts.skin||'#ffd9c2',eye=opts.eye||'#4a2436',boy=opts.boy;
+ const hairBack=boy?`<path d="M-52 -18 Q-58 -88 0 -92 Q58 -88 52 -18 L38 -26 Q42 -62 18 -70 L26 -48 L4 -66 L-8 -46 L-24 -64 L-30 -42 Q-44 -54 -38 -24Z" fill="${hair}"/>`
+  :`<path d="M-58 118 Q-72 -70 0 -92 Q72 -70 58 118 L34 118 Q46 20 34 -34 Q0 -58 -34 -34 Q-46 20 -34 118Z" fill="${hair}"/>
+    <path d="M-58 118 Q-64 40 -52 -6 M58 118 Q64 40 52 -6" stroke="rgba(255,255,255,.28)" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ return `<g transform="translate(${x} ${y}) scale(${s})">${hairBack}
+ <path d="M-46 118 Q-40 62 0 56 Q40 62 46 118Z" fill="${outfit}"/>
+ <path d="M-46 118 Q-40 62 0 56 Q40 62 46 118 L30 118 Q24 76 0 72 Q-24 76 -30 118Z" fill="rgba(255,255,255,.22)"/>
+ <path d="M-14 58 L0 78 L14 58 L8 52 H-8Z" fill="#fff" opacity=".9"/>
+ <rect x="-11" y="34" width="22" height="30" rx="9" fill="${skin}"/>
+ <ellipse cx="0" cy="-6" rx="42" ry="48" fill="${skin}"/>
+ <path d="M-42 -22 Q-38 -72 0 -74 Q38 -72 42 -22 Q28 -48 8 -44 L16 -26 L-2 -42 L-14 -24 Q-30 -44 -42 -22Z" fill="${hair}"/>
+ <path d="M-30 -58 Q-12 -70 12 -66" stroke="rgba(255,255,255,.45)" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <ellipse cx="-17" cy="-2" rx="6.5" ry="10" fill="${eye}"/><ellipse cx="17" cy="-2" rx="6.5" ry="10" fill="${eye}"/>
+ <circle cx="-15" cy="-6" r="2.4" fill="#fff"/><circle cx="19" cy="-6" r="2.4" fill="#fff"/>
+ <path d="M-25 -10 Q-17 -15 -9 -10 M9 -10 Q17 -15 25 -10" stroke="#2b1420" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+ <path d="M-24 -22 Q-17 -25 -10 -22 M10 -22 Q17 -25 24 -22" stroke="rgba(43,20,32,.55)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+ <ellipse cx="-27" cy="13" rx="9" ry="5.5" fill="#ff8fbf" opacity=".55"/><ellipse cx="27" cy="13" rx="9" ry="5.5" fill="#ff8fbf" opacity=".55"/>
+ ${opts.sad?'<path d="M-8 24 Q0 19 8 24" stroke="#9d3b57" stroke-width="3" fill="none" stroke-linecap="round"/>':'<path d="M-8 21 Q0 28 8 21" stroke="#9d3b57" stroke-width="3.2" fill="none" stroke-linecap="round"/>'}
+ ${opts.bow?'<path d="M30 -62 L56 -76 L52 -48Z M30 -62 L8 -78 L10 -50Z" fill="#ff5fa2"/><circle cx="30" cy="-62" r="7" fill="#db2777"/>':''}
+ ${opts.hat?'<ellipse cx="0" cy="-62" rx="62" ry="13" fill="#312e81"/><path d="M-30 -62 L-14 -112 H22 L34 -62Z" fill="#4c1d95"/><rect x="-30" y="-72" width="64" height="11" fill="#ffd166"/>':''}
+ </g>`;
+}
+function coverScene(w){
+ const id=w.id||'',g=(w.genres||[])[0]||'';
+ const books=Array.from({length:14},(_,i)=>`<rect x="${8+i*21}" y="${26+(i%3)*4}" width="15" height="${58-(i%3)*7}" rx="2" fill="${['#db2777','#7c3aed','#f59e0b','#0ea5e9','#10b981','#ef4444'][i%6]}" opacity=".92"/><rect x="${11+i*21}" y="${34+(i%3)*4}" width="9" height="4" fill="#fff" opacity=".55"/>`).join('');
+ const stars=Array.from({length:26},(_,i)=>`<circle cx="${(i*47)%300}" cy="${(i*31)%150}" r="${1+(i%3)*.7}" fill="#fff" opacity="${.35+(i%4)*.15}"/>`).join('');
+ const hearts='<path d="M238 52 c-10-14-30 1-16 15 l16 12 16-12 c14-14-6-29-16-15Z" fill="#ff5fa2"/><path d="M52 74 c-7-10-22 1-12 11 l12 9 12-9 c10-10-5-21-12-11Z" fill="#ffb7d5"/>';
+ if(id==='s0'||/biblioteca/i.test(w.title))return `<rect width="300" height="400" fill="#3b1d12"/>${books}<rect y="92" width="300" height="10" fill="#6b3a1e"/>${books.replaceAll('y="2','y="11').replaceAll('y="3','y="12')}
+  <rect x="196" y="118" width="88" height="150" rx="8" fill="#fde68a" opacity=".28"/><path d="M196 268 L284 118 M240 268 L284 190" stroke="#fde68a" stroke-width="3" opacity=".35"/>
+  <rect y="292" width="300" height="108" fill="#4a2413"/><rect y="292" width="300" height="14" fill="#8a5427"/>
+  ${animeBust(96,238,1.05,'#6b3427','#ff8fbf',{bow:true})}${animeBust(214,226,.98,'#241827','#334155',{boy:true})}
+  <rect x="128" y="318" width="58" height="40" rx="4" fill="#fff7ed" transform="rotate(-6 157 338)"/><path d="M157 330 c-6-8-18 1-10 9 l10 7 10-7 c8-8-4-17-10-9Z" fill="#ff5fa2"/>${hearts}`;
+ if(id==='s1'||/verano/i.test(w.title))return `<rect width="300" height="400" fill="#7dd3fc"/><circle cx="248" cy="62" r="34" fill="#ffd166"/><circle cx="248" cy="62" r="48" fill="#ffd166" opacity=".25"/>
+  <path d="M-20 190 A170 170 0 0 1 320 190" fill="none" stroke="#ef4444" stroke-width="13" opacity=".8"/><path d="M-6 190 A156 156 0 0 1 306 190" fill="none" stroke="#f59e0b" stroke-width="12" opacity=".8"/><path d="M8 190 A142 142 0 0 1 292 190" fill="none" stroke="#10b981" stroke-width="11" opacity=".75"/><path d="M22 190 A128 128 0 0 1 278 190" fill="none" stroke="#8b5cf6" stroke-width="10" opacity=".7"/>
+  <path d="M0 292 Q80 252 160 286 T300 278 V400 H0Z" fill="#34d399"/><path d="M28 318 L92 238 L156 318Z" fill="#f59e0b"/><path d="M66 318 L92 272 L118 318Z" fill="#78350f"/>
+  ${animeBust(196,252,1.02,'#3b214f','#ff5fa2',{bow:true})}${animeBust(104,272,.9,'#b45309','#38bdf8')}${hearts}`;
+ if(id==='s2'||/carta/i.test(w.title))return `<rect width="300" height="400" fill="#1e293b"/>${stars}
+  ${Array.from({length:34},(_,i)=>`<path d="M${(i*29)%300} ${(i*43)%300} l-7 22" stroke="#93c5fd" stroke-width="2" opacity=".55"/>`).join('')}
+  <rect x="18" y="70" width="70" height="190" fill="#0f172a"/><rect x="214" y="52" width="68" height="208" fill="#111827"/>
+  ${Array.from({length:12},(_,i)=>`<rect x="${28+(i%2)*34}" y="${88+Math.floor(i/2)*28}" width="18" height="16" fill="#fde68a" opacity="${i%3?.85:.25}"/>`).join('')}
+  <path d="M0 330 Q150 300 300 330 V400 H0Z" fill="#0b1220"/><ellipse cx="150" cy="356" rx="120" ry="18" fill="#38bdf8" opacity=".18"/>
+  ${animeBust(118,248,1.05,'#241827','#64748b',{sad:true})}
+  <path d="M42 196 Q118 128 194 196 Q150 176 118 190 Q84 176 42 196Z" fill="#334155"/><path d="M118 188 V286" stroke="#e2e8f0" stroke-width="5"/>
+  <g transform="rotate(-8 222 286)"><rect x="176" y="252" width="96" height="64" rx="7" fill="#fff7ed"/><path d="M176 258 L224 296 L272 258" fill="none" stroke="#db2777" stroke-width="5"/><path d="M224 282 c-6-8-18 1-10 9 l10 7 10-7 c8-8-4-17-10-9Z" fill="#ff5fa2"/></g>`;
+ if(id==='s3'||/gato/i.test(w.title))return `<rect width="300" height="400" fill="#fdf2f8"/><rect width="300" height="250" fill="#fbcfe8"/>
+  <rect x="26" y="42" width="86" height="104" rx="10" fill="#bae6fd"/><path d="M69 42 V146 M26 94 H112" stroke="#fff" stroke-width="6"/><circle cx="88" cy="66" r="13" fill="#ffd166"/>
+  <rect x="196" y="52" width="72" height="88" rx="8" fill="#fff"/><path d="M232 76 c-12-16-36 2-20 18 l20 15 20-15 c16-16-8-34-20-18Z" fill="#ff5fa2"/>
+  <rect x="18" y="282" width="264" height="86" rx="26" fill="#db2777"/><rect x="18" y="252" width="264" height="58" rx="26" fill="#f472b6"/>
+  ${animeBust(82,258,.82,'#6b3427','#fde68a',{bow:true})}
+  <g transform="translate(196 238)"><path d="M-58 -34 L-70 -86 L-26 -58 M58 -34 L70 -86 L26 -58" fill="#8b5cf6" stroke="#4c1d95" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="0" cy="8" rx="72" ry="64" fill="#8b5cf6" stroke="#4c1d95" stroke-width="5"/><ellipse cx="0" cy="30" rx="42" ry="36" fill="#c4b5fd"/>
+  <path d="M-34 -66 L-22 -92 L-6 -70 L8 -94 L22 -70 L36 -90 L40 -62Z" fill="#ffd166" stroke="#d97706" stroke-width="3"/>
+  <circle cx="-26" cy="-2" r="9" fill="#24103f"/><circle cx="26" cy="-2" r="9" fill="#24103f"/><circle cx="-23" cy="-5" r="3" fill="#fff"/><circle cx="29" cy="-5" r="3" fill="#fff"/>
+  <ellipse cx="0" cy="14" rx="7" ry="5" fill="#ff8fbf"/><path d="M-8 24 Q0 31 8 24" stroke="#24103f" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="-48" cy="18" r="11" fill="#ff8fbf" opacity=".65"/><circle cx="48" cy="18" r="11" fill="#ff8fbf" opacity=".65"/></g>${hearts}`;
+ if(id==='s4'||/3 a\.m|contestes/i.test(w.title))return `<rect width="300" height="400" fill="#070312"/>${stars}
+  <rect x="196" y="36" width="76" height="300" rx="6" fill="#160b2e"/><rect x="206" y="52" width="56" height="268" fill="#0b0620"/><circle cx="252" cy="196" r="6" fill="#ffd166"/>
+  <path d="M206 320 L262 320 L300 400 L150 400Z" fill="#fde68a" opacity=".14"/>
+  <ellipse cx="234" cy="150" rx="24" ry="58" fill="#000" opacity=".88"/><circle cx="226" cy="118" r="4" fill="#ff3355"/><circle cx="243" cy="118" r="4" fill="#ff3355"/>
+  <rect x="24" y="52" width="92" height="118" rx="8" fill="#111827"/><path d="M24 140 Q70 96 116 140 V170 H24Z" fill="#1f2937"/><circle cx="92" cy="80" r="16" fill="#e5e7eb" opacity=".8"/>
+  ${animeBust(112,252,1.06,'#17101f','#475569',{sad:true})}
+  <g transform="rotate(-8 196 318)"><rect x="168" y="272" width="56" height="96" rx="12" fill="#0f172a" stroke="#e2e8f0" stroke-width="3"/><rect x="176" y="284" width="40" height="62" rx="6" fill="#1e3a5f"/><text x="196" y="322" text-anchor="middle" font-size="19" font-weight="900" fill="#fff">3:00</text></g>
+  <path d="M224 300 L300 268 L300 400 L224 356Z" fill="#fef9c3" opacity=".16"/>`;
+ if(id==='s5'||/llave|casillero|cuarto 13/i.test(w.title))return `<rect width="300" height="400" fill="#042f2e"/>
+  ${Array.from({length:5},(_,i)=>`<rect x="${14+i*58}" y="34" width="48" height="300" rx="6" fill="${i===2?'#0f766e':'#134e4a'}" stroke="#5eead4" stroke-width="2"/><rect x="${24+i*58}" y="58" width="28" height="7" fill="#042f2e"/><rect x="${24+i*58}" y="74" width="28" height="7" fill="#042f2e"/><circle cx="${50+i*58}" cy="196" r="5" fill="#ffd166"/>`).join('')}
+  <rect x="126" y="48" width="48" height="40" rx="7" fill="#ffd166"/><text x="150" y="78" text-anchor="middle" font-size="27" font-weight="900" fill="#451a03">13</text>
+  <path d="M0 348 H300 V400 H0Z" fill="#021c1b"/><path d="M40 400 L132 348 M260 400 L176 348" stroke="#5eead4" stroke-width="3" opacity=".4"/>
+  ${animeBust(104,262,1.02,'#17101f','#1e3a5f')}
+  <circle cx="196" cy="252" r="34" fill="#bae6fd" opacity=".28" stroke="#e0f2fe" stroke-width="7"/><path d="M220 278 L252 316" stroke="#92400e" stroke-width="13" stroke-linecap="round"/>
+  <g transform="translate(244 118) rotate(24)"><circle r="21" fill="none" stroke="#ffd166" stroke-width="9"/><rect x="-5" y="16" width="10" height="58" fill="#ffd166"/><rect x="5" y="48" width="22" height="9" fill="#ffd166"/><rect x="5" y="64" width="17" height="9" fill="#ffd166"/></g>`;
+ if(id==='s6'||/última luna|dragon/i.test(w.title))return `<rect width="300" height="400" fill="#1e1040"/>${stars}
+  <path d="M228 34 a58 58 0 1 0 34 82 a72 72 0 0 1 -34 -82" fill="#ffd166"/><circle cx="70" cy="76" r="24" fill="#f5d0fe" opacity=".85"/>
+  <path d="M-10 190 Q70 110 138 158 Q104 128 150 96 Q132 150 196 150 Q252 150 282 104 Q286 176 224 202 Q140 236 62 214 Q8 200 -10 190Z" fill="#312e81"/>
+  <path d="M196 150 Q238 104 286 112 Q252 132 246 168 Q224 146 196 150Z" fill="#4c1d95"/><circle cx="258" cy="132" r="5" fill="#ffd166"/>
+  <path d="M62 214 L38 252 L78 238 M150 224 L136 264 L176 240" fill="#312e81"/>
+  <path d="M0 330 Q80 286 160 322 T300 314 V400 H0Z" fill="#120826"/>
+  ${animeBust(128,266,1.04,'#8b5cf6','#4c1d95',{hat:true})}
+  <path d="M214 250 l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z" fill="#ffe9a8"/><path d="M52 250 l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#ffe9a8"/>`;
+ if(id==='s7'||/escuela/i.test(w.title))return `<rect width="300" height="400" fill="#bae6fd"/><circle cx="44" cy="52" r="26" fill="#ffd166"/>
+  <ellipse cx="226" cy="58" rx="52" ry="20" fill="#fff" opacity=".9"/><ellipse cx="96" cy="92" rx="44" ry="16" fill="#fff" opacity=".75"/>
+  <rect x="42" y="128" width="216" height="150" fill="#fda4af"/><path d="M30 132 L150 74 L270 132Z" fill="#7c3aed"/><circle cx="150" cy="112" r="19" fill="#fff"/><path d="M150 98 V112 L162 118" stroke="#312e81" stroke-width="4" fill="none"/>
+  ${Array.from({length:8},(_,i)=>`<rect x="${62+(i%4)*48}" y="${152+Math.floor(i/4)*52}" width="30" height="34" rx="4" fill="#e0f2fe" stroke="#fff" stroke-width="3"/>`).join('')}
+  <rect x="128" y="226" width="44" height="52" fill="#6b3427"/><path d="M0 306 Q150 282 300 306 V400 H0Z" fill="#86efac"/>
+  ${animeBust(104,282,.98,'#3b214f','#2563eb',{bow:true})}${animeBust(206,282,.95,'#17101f','#f8fafc',{boy:true})}
+  <rect x="42" y="306" width="42" height="52" rx="14" fill="#ff5fa2"/><rect x="54" y="322" width="18" height="20" rx="6" fill="#ffd166"/>${hearts}`;
+ if(id==='s8'||/siempre nosotras|amigas/i.test(w.title))return `<rect width="300" height="400" fill="#fda4af"/><circle cx="150" cy="238" r="58" fill="#ffd166"/><circle cx="150" cy="238" r="82" fill="#ffd166" opacity=".25"/>
+  <path d="M0 150 Q90 96 180 138 T300 124 V400 H0Z" fill="#c084fc" opacity=".55"/><path d="M0 318 Q90 282 180 312 T300 302 V400 H0Z" fill="#4c1d95"/>
+  ${animeBust(76,268,.9,'#6b3427','#ff5fa2',{bow:true})}${animeBust(152,252,1,'#17101f','#f59e0b')}${animeBust(228,268,.9,'#8b5cf6','#38bdf8')}
+  <path d="M104 322 Q128 302 152 322 Q176 302 200 322" stroke="#ffd166" stroke-width="6" fill="none" stroke-linecap="round"/>${hearts}`;
+ const pal={'Romance 💗':['#ff8fbf','#7c3aed','#6b3427','#ff5fa2'],'Terror 👻':['#312e81','#020617','#17101f','#475569'],'Fantasía 🐉':['#7c3aed','#db2777','#8b5cf6','#4c1d95'],'Misterio 🔍':['#134e4a','#0f766e','#17101f','#1e3a5f'],'Comedia 😂':['#fde68a','#f472b6','#b45309','#f59e0b'],'Drama 😭':['#64748b','#1e293b','#241827','#64748b'],'Escuela 🎒':['#38bdf8','#818cf8','#3b214f','#2563eb'],'LGBTQ 🌈':['#fda4af','#38bdf8','#3b214f','#ff5fa2'],'Amistad 🤝':['#fbbf24','#f472b6','#6b3427','#f59e0b'],'Fanfic ✨':['#c084fc','#db2777','#8b5cf6','#db2777']}[g]||['#7c3aed','#db2777','#3b214f','#ff5fa2'];
+ return `<rect width="300" height="400" fill="${pal[0]}"/><circle cx="248" cy="66" r="52" fill="${pal[1]}" opacity=".55"/><circle cx="36" cy="330" r="76" fill="#1c0a33" opacity=".32"/>${stars}
+ <path d="M0 318 Q80 272 160 310 T300 296 V400 H0Z" fill="#1c0a33" opacity=".48"/>
+ ${animeBust(112,252,1.08,pal[2],pal[3],{bow:true})}${animeBust(216,262,.92,'#241827',pal[1],{boy:true})}${hearts}
+ <path d="M42 92 l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z M254 176 l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#ffe9a8"/>`;
+}
 function coverArt(w){
  if(w.coverImg)return `<img src="${w.coverImg}" alt="Portada de ${esc(w.title)}">`;
- const c1=w.c1||'#7c3aed',c2=w.c2||'#db2777';
- return `<svg class="cover-art" viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
- <defs><linearGradient id="g${w.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
- <rect width="300" height="220" fill="url(#g${w.id})"/>
- <circle cx="248" cy="42" r="28" fill="#fff" opacity=".22"/><circle cx="38" cy="178" r="52" fill="#000" opacity=".16"/>
- <path d="M0 178 Q75 128 150 168 T300 150 V220 H0Z" fill="#1c0a33" opacity=".38"/>
- <g fill="#ffe9a8"><path d="M42 42 l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><path d="M250 112 l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/><circle cx="205" cy="58" r="4"/><circle cx="78" cy="96" r="3"/></g>
- <text x="150" y="128" text-anchor="middle" font-size="76">${esc(w.icon||'🐱')}</text></svg>`;
+ return `<svg class="cover-art" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-label="Portada ilustrada de ${esc(w.title)}">${coverScene(w)}
+ <rect y="286" width="300" height="114" fill="url(#fade${String(w.id||'x').replace(/[^a-zA-Z0-9_-]/g,'')})"/>
+ <defs><linearGradient id="fade${String(w.id||'x').replace(/[^a-zA-Z0-9_-]/g,'')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120826" stop-opacity="0"/><stop offset="1" stop-color="#120826" stop-opacity=".88"/></linearGradient></defs></svg>`;
 }
 function genreTags(w){return (w.genres||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')+(w.bl?'<span class="tag bl">BL 💙</span>':'')+(w.adult?'<span class="tag adult">+18 🔞</span>':'')+(w.example?'<span class="tag gold">Ejemplo NekoChat</span>':'')}
 function isBlocked(username){return me&&(me.blocked||[]).includes(username)}
 function workCard(w,kind){
  const blur=w.adult&&!adultConfirmed?' blurred':'';
  return `<article class="work" onclick="openWork('${kind}','${w.id}')" tabindex="0">
- <div class="cover${blur}">${coverArt(w)}<span class="cover-badge">${kind==='manhwa'?'🌙 Manhwa':'💬 Chat story'}</span><div class="cover-title">${esc(w.title)}</div></div>
+ <div class="cover${blur}">${coverArt(w)}<span class="cover-badge genre-badge">${esc((w.genres||[])[0]||(kind==='manhwa'?'🌙 Manhwa':'💬 Chat story'))}</span><div class="cover-title">${esc(w.title)}<small>por ${esc(user(w.author)?.name||w.author)} · 🔥 ${(w.likes||[]).length}</small></div></div>
  <div class="info"><h3>${esc(w.title)}</h3><div class="meta">por ${nameHtml(w.author)} · ❤️ ${(w.likes||[]).length} · 👀 ${w.views||0}</div>${genreTags(w)}</div></article>`;
 }
 /* ---------- Descubrir / Biblioteca / Manhwas ---------- */
 function visibleStories(){return S.stories.filter(s=>!isBlocked(s.author)&&!(s.scheduledAt&&s.scheduledAt>Date.now()&&(!me||s.author!==me.username)))}
+let discoverTab='chats';
+function bigCard(w,kind='story'){
+ return `<article class="big-card" onclick="openWork('${kind}','${w.id}')" tabindex="0">
+ <div class="cover big-cover">${coverArt(w)}<span class="cover-badge genre-badge">${esc((w.genres||[])[0]||'Chat story')}</span>
+ <div class="cover-title big-title">${esc(w.title)}<small>por ${esc(user(w.author)?.name||w.author)} · 🔥 ${(w.likes||[]).length} · 👀 ${w.views||0}</small></div></div></article>`;
+}
+function popCard(w,kind='story'){
+ return `<article class="pop-card" onclick="openWork('${kind}','${w.id}')" tabindex="0">
+ <div class="cover pop-cover">${coverArt(w)}</div><h3>${esc(w.title)}</h3>
+ <div class="meta">por ${esc(user(w.author)?.name||w.author)}</div></article>`;
+}
 function vDiscover(){
- const list=visibleStories().filter(s=>(discoverGenre==='Todos'||(s.genres||[]).includes(discoverGenre))&&(!searchQ||(s.title+' '+s.author+' '+(user(s.author)?.name||'')).toLowerCase().includes(searchQ)));
- const trend=[...visibleStories()].sort((a,b)=>((b.views||0)+(b.likes||[]).length*3+(b.gifts||0)*5)-((a.views||0)+(a.likes||[]).length*3+(a.gifts||0)*5)).slice(0,5);
+ const filtered=visibleStories().filter(s=>(discoverGenre==='Todos'||(s.genres||[]).includes(discoverGenre))&&(!searchQ||(s.title+' '+s.author+' '+(user(s.author)?.name||'')).toLowerCase().includes(searchQ)));
+ const recent=[...filtered].sort((a,b)=>(b.created||0)-(a.created||0));
+ const popular=[...filtered].sort((a,b)=>((b.views||0)+(b.likes||[]).length*3+(b.gifts||0)*5)-((a.views||0)+(a.likes||[]).length*3+(a.gifts||0)*5));
  const days=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
- return `<section class="hero"><h2>Lee cuentitos en chat 🐱</h2><p>Historias que se leen como mensajes, autoras para seguir y manhwas en un solo lugar.</p>${lunaSvg('hero-luna')}</section>
- <div class="searchbar"><input aria-label="Buscar" placeholder="🔍 Buscar por título o autora" value="${esc(searchQ)}" oninput="searchQ=this.value.toLowerCase();render(true)">
- <select aria-label="Géneros" onchange="discoverGenre=this.value;render()">${['Todos',...GENRES].map(g=>`<option ${discoverGenre===g?'selected':''}>${g}</option>`).join('')}</select></div>
- <div class="chips">${['Todos',...GENRES].map(g=>`<button class="${discoverGenre===g?'on':''}" onclick="discoverGenre='${g}';render()">${g}</button>`).join('')}</div>
- <div class="card"><h3>🔥 Tendencias de la semana</h3>${trend.map((s,i)=>`<div class="rank-row" onclick="openWork('story','${s.id}')"><span class="rank-num">${i+1}</span><div class="grow"><b>${esc(s.title)}</b><div class="meta">${nameHtml(s.author)} · ❤️ ${(s.likes||[]).length}</div></div><span class="meta">👀 ${s.views||0}</span></div>`).join('')}</div>
+ const tabBody=discoverTab==='novelas'
+  ? `<div class="card"><h3>📚 Novelas</h3><p class="small">Las novelas largas llegan pronto. Mientras tanto, tus cuentitos en chat están en ChatS 🐱</p></div>`
+  : discoverTab==='audio'
+  ? `<div class="card"><h3>🎧 Audio</h3><p class="small">Abre cualquier cuentito y toca 🔊 para escucharlo en voz alta, mensaje por mensaje.</p></div>`
+  : `
+ <div class="sec-head"><h2>🎀 Recomendaciones<br>Recientes</h2><button class="more-btn" onclick="toast('Estas son las más recientes 🐱')">Más ›</button></div>
+ <div class="h-scroll">${recent.map(s=>bigCard(s)).join('')||'<div class="empty">Todavía no hay obras aquí 🥹</div>'}</div>
+ <div class="sec-head"><h2>🔥 Populares ahora</h2><button class="more-btn" onclick="toast('Estas son las populares ahora 🔥')">Más ›</button></div>
+ <div class="h-scroll pop-scroll">${popular.map(s=>popCard(s)).join('')||'<div class="empty">Todavía no hay obras aquí 🥹</div>'}</div>
  <div class="card"><h3>📅 Calendario de actualizaciones</h3><div class="calendar">${days.map(d=>{const works=visibleStories().filter(s=>s.updateDay===d);return `<div class="day"><b>${d}</b>${works.length?works.slice(0,2).map(s=>`<span onclick="openWork('story','${s.id}')">${esc(s.title)}</span>`).join('<br>'):'<span>—</span>'}</div>`}).join('')}</div></div>
  <h2>${discoverGenre==='Todos'?'Para ti':esc(discoverGenre)}</h2>
- <div class="grid">${list.map(s=>workCard(s,'story')).join('')||'<div class="empty"><span class="big-ic">🥹</span>Todavía no hay obras aquí.</div>'}</div>`;
+ <div class="grid">${filtered.map(s=>workCard(s,'story')).join('')||'<div class="empty"><span class="big-ic">🥹</span>Todavía no hay obras aquí.</div>'}</div>`;
+ return `<div class="discover-tabs">
+  ${[['chats','ChatS'],['novelas','Novelas'],['audio','Audio']].map(([id,l])=>`<button class="${discoverTab===id?'on':''}" onclick="discoverTab='${id}';render()">${l}</button>`).join('')}
+  <span class="spacer"></span>
+  <button class="icon-btn plain" aria-label="Buscar" onclick="document.getElementById('discoverSearch')?.focus()">🔍</button>
+  <button class="icon-btn plain" aria-label="Géneros" onclick="go('authors')">▦</button>
+  <button class="gold-bag" onclick="go('shop')" aria-label="Tienda de monedas">🛍️<span>${me?(me.coins||0):0} 🪙</span></button></div>
+ <div class="searchbar discover-search"><input id="discoverSearch" aria-label="Buscar" placeholder="🔍 Busca por obra o autora..." value="${esc(searchQ)}" oninput="searchQ=this.value.toLowerCase();render(true)">
+ <select aria-label="Género" onchange="discoverGenre=this.value;render()"><option value="Todos" ${discoverGenre==='Todos'?'selected':''}>Género ▾</option>${GENRES.map(g=>`<option ${discoverGenre===g?'selected':''}>${g}</option>`).join('')}</select></div>
+ ${tabBody}`;
 }
 function progressOf(kind,id){return me?(me.progress||{})[kind+':'+id]??null:null}
 function downloads(){try{return JSON.parse(localStorage.getItem('nekochat-downloads')||'[]')}catch{return[]}}
@@ -560,7 +677,7 @@ function vCreate(){
  <div class="row"><button onclick="lunaHelp()">🐱 Luna, ayúdame</button><button onclick="lunaCover()">🎨 Portada con Luna · 60 🪙</button></div></section>
  <div class="row"><button class="ghost grow" onclick="draftDirty();toast('Borrador guardado en tu cuenta ✓')">Guardar capítulo</button>
  <button class="primary grow" style="padding:.9rem" onclick="publishStory()">${draft.schedule?'Programar capítulo 📅':'Publicar obra'}</button></div>
- <h3 style="margin-top:1.2rem">Mis obras</h3><div class="grid">${mine.map(s=>workCard(s,'story')).join('')||'<div class="empty">Todavía no tienes obras</div>'}</div>`;
+ <h3 style="margin-top:1.2rem">Mis obras</h3><p class="small">Aquí puedes borrar una obra completa o solo un capítulo, sin borrar toda la obra.</p>${mine.map(s=>myWorkCard(s)).join('')||'<div class="empty">Todavía no tienes obras</div>'}`;
 }
 function addCharacter(){draft.characters.push({name:'Personaje '+(draft.characters.length+1),color:BUBBLE_COLORS[draft.characters.length%BUBBLE_COLORS.length],look:{...defaultLook(),hair:['#db2777','#2563eb','#059669','#d97706'][draft.characters.length%4]}});draftDirty();render()}
 function addMessage(who,mode='persona'){draft.messages.push({who,text:'',side:who==='Narración'?'narr':who==='Yo'?'right':'left',mode});draftDirty();render()}
@@ -605,6 +722,56 @@ function publishStory(){
  save();localStorage.removeItem('nekochat-draft-'+me.username);draft=null;
  toast(chapter.scheduledAt?'Capítulo programado 📅 +30 🪙':'¡Obra publicada! +30 🪙');openWork('story',story.id);
 }
+/* Borrar obra completa o solo un capítulo (solo la autora dueña) */
+function myWorkCard(s){
+ const mine=me&&s.author===me.username;
+ return `<section class="card my-work"><div class="row" style="align-items:flex-start">
+ <div class="cover" style="width:92px;height:122px;border-radius:16px;flex:0 0 auto">${coverArt(s)}</div>
+ <div class="grow"><b>${esc(s.title)}</b><div class="meta">❤️ ${(s.likes||[]).length} · 👀 ${s.views||0} · ${s.chapters.length} capítulo(s)</div>${genreTags(s)}
+ <div class="row" style="margin-top:.55rem"><button onclick="openWork('story','${s.id}')">Ver</button>
+ <button onclick="go('create')">＋ Capítulo</button>
+ ${mine?`<button class="danger" onclick="confirmDeleteWork('${s.id}')">🗑️ Borrar obra</button>`:''}</div></div></div>
+ <h4 style="margin:.8rem 0 .3rem">Capítulos</h4>
+ ${s.chapters.map((c,i)=>`<div class="kv"><span>${i+1}. ${esc(c.title)}${c.scheduledAt&&c.scheduledAt>Date.now()?' <span class="meta">📅 programado</span>':''}</span>
+ <span class="row"><button onclick="readChapter('story','${s.id}',${i})">Leer</button>
+ ${mine?`<button class="danger" onclick="confirmDeleteChapter('${s.id}','${c.id}')">🗑️ Borrar capítulo</button>`:''}</span></div>`).join('')||'<p class="small">Sin capítulos todavía.</p>'}
+ </section>`;
+}
+function confirmDeleteWork(id){
+ const s=S.stories.find(x=>x.id===id);if(!s||!me||s.author!==me.username)return toast('Solo la autora puede borrar su obra 🥹');
+ document.getElementById('modal').innerHTML=`<div class="sheet"><h3>🗑️ ¿Borrar “${esc(s.title)}”?</h3>
+ <p class="small" style="margin:.7rem 0">Se borra la obra completa con sus ${s.chapters.length} capítulo(s), comentarios y likes. Ya no se puede recuperar.</p>
+ <div class="row"><button class="ghost grow" onclick="closeModal()">No, mejor no</button>
+ <button class="danger grow" onclick="deleteWork('${s.id}')">Sí, borrar obra</button></div></div>`;
+}
+function deleteWork(id){
+ const s=S.stories.find(x=>x.id===id);if(!s||!me||s.author!==me.username)return toast('Solo la autora puede borrar su obra 🥹');
+ S.stories=S.stories.filter(x=>x.id!==id);
+ S.comments=S.comments.filter(c=>c.workId!==id);
+ S.contests.forEach(c=>{c.entries=(c.entries||[]).filter(e=>e.storyId!==id)});
+ S.users.forEach(u=>{u.favorites=(u.favorites||[]).filter(f=>f!==id);
+  (u.favLists||[]).forEach(l=>{l.items=(l.items||[]).filter(f=>f!==id)});
+  if(u.progress)delete u.progress['story:'+id]});
+ S.notifs=S.notifs.filter(n=>!(n.link&&n.link.id===id));
+ try{const dl=downloads().filter(d=>d.id!==id);localStorage.setItem('nekochat-downloads',JSON.stringify(dl))}catch{}
+ save();closeModal();toast('Obra borrada 🗑️');render();
+}
+function confirmDeleteChapter(storyId,chapterId){
+ const s=S.stories.find(x=>x.id===storyId);if(!s||!me||s.author!==me.username)return toast('Solo la autora puede borrar capítulos 🥹');
+ const c=s.chapters.find(x=>x.id===chapterId);if(!c)return;
+ document.getElementById('modal').innerHTML=`<div class="sheet"><h3>🗑️ ¿Borrar solo este capítulo?</h3>
+ <p class="small" style="margin:.7rem 0">Se borra “${esc(c.title)}” de “${esc(s.title)}”. Tu obra y los demás capítulos se quedan. Ya no se puede recuperar.</p>
+ <div class="row"><button class="ghost grow" onclick="closeModal()">No, mejor no</button>
+ <button class="danger grow" onclick="deleteChapter('${storyId}','${chapterId}')">Sí, borrar capítulo</button></div></div>`;
+}
+function deleteChapter(storyId,chapterId){
+ const s=S.stories.find(x=>x.id===storyId);if(!s||!me||s.author!==me.username)return toast('Solo la autora puede borrar capítulos 🥹');
+ const idx=s.chapters.findIndex(x=>x.id===chapterId);if(idx<0)return;
+ s.chapters.splice(idx,1);
+ S.users.forEach(u=>{if(u.progress&&u.progress['story:'+storyId]!=null)
+  u.progress['story:'+storyId]=Math.min(u.progress['story:'+storyId],s.chapters.length)});
+ save();closeModal();toast('Capítulo borrado 🗑️ Tu obra se quedó');render();
+}
 function vWritingArea(){
  if(!me)return loginPrompt('entrar a tu Área de Escritura');
  const mine=S.stories.filter(s=>s.author===me.username);
@@ -627,7 +794,7 @@ function vWritingArea(){
  ${followersOf(me.username)>=100?`<button class="primary" style="margin-top:.6rem" onclick="go('fangroup',{username:'${me.username}'})">Entrar a mi grupo</button>`:''}</section>
  <div class="row"><h3 class="grow">Mis obras · ${mine.length}</h3><button class="primary" onclick="go('create')">＋ Nueva obra</button></div>
  <p class="small">Likes y comentarios se cuentan por capítulo en cada obra.</p>
- <div class="grid">${mine.map(s=>workCard(s,'story')).join('')||'<div class="empty"><span class="big-ic">✍️</span>Todavía no tienes obras.<br><br><button class="primary" onclick="go(\'create\')">Crear mi primera obra</button></div>'}</div>
+ ${mine.map(s=>myWorkCard(s)).join('')||'<div class="empty"><span class="big-ic">✍️</span>Todavía no tienes obras.<br><br><button class="primary" onclick="go(\'create\')">Crear mi primera obra</button></div>'}
  ${isCreator()?`<h3>Mis manhwas subidos</h3><div class="grid">${S.manhwas.map(m=>workCard(m,'manhwa')).join('')||'<div class="empty">Ninguno todavía</div>'}</div>`:''}`;
 }
 /* Subir manhwa + editor quitar panel */
@@ -1185,9 +1352,9 @@ function render(keepFocus){
   <button class="icon-btn" onclick="go('notifications')" aria-label="Notificaciones">🔔${badge?`<span class="badge abs">${badge}</span>`:''}</button>
   <button class="icon-btn" onclick="go('account')" aria-label="Mi cuenta">🐱</button>`
   :`<button class="primary" onclick="go('account')">Crear cuenta</button>`}`;
- const nav=[['discover','🔍','Descubrir'],['library','📖','Biblioteca'],['manhwas','🌙','Manhwas'],['create','✍️','Crear'],['community','💬','Comunidad'],['account','🐱','Mi cuenta']];
+ const nav=[['discover','🧭','Descubrir'],['manhwas','📖','Manhwas'],['community','👥','Comunidad'],['create','＋','Crear'],['library','🔖','Biblioteca'],['account','🐱','Mi cuenta']];
  document.getElementById('bottomnav').innerHTML=nav.map(([n,ic,label])=>
-  `<button class="${view.name===n?'on':''}" onclick="go('${n}')"><span class="ic">${ic}</span>${label}</button>`).join('');
+  `<button class="${view.name===n?'on':''} ${n==='create'?'nav-create':''} ${n==='discover'?'nav-discover':''}" onclick="go('${n}')"><span class="ic">${ic}</span>${label}</button>`).join('');
 }
 (async()=>{
  document.getElementById('splash').innerHTML=`<div class="sparkle-field">${Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;top:${(i*53)%100}%;animation-delay:${(i%7)*.22}s">✦</i>`).join('')}</div>
