@@ -412,21 +412,31 @@ function vProfile(username){
  const likes=works.reduce((a,s)=>a+(s.likes||[]).length,0)+manhwas.reduce((a,m)=>a+(m.likes||[]).length,0);
  const fanLevel=followersOf(username)>=100?'⭐⭐⭐ Fan legendaria':followersOf(username)>=20?'⭐⭐ Fan fiel':'⭐ Fan nueva';
  const bannerCls=u.banner?' banner-'+u.banner:'';
- return `<button class="back-arrow" onclick="historyBack()" aria-label="Volver">←</button>
- <div class="banner${bannerCls}">${u.bannerImg?`<img src="${u.bannerImg}" alt="Banner de ${esc(u.name)}">`:''}</div>
- <section class="card profile-head">${avatarHtml(u,'big')}
- <h2>${nameHtml(u)}</h2><div class="meta">@${esc(u.username)}${u.username===CREATOR?' · 👑 Creadora de NekoChat':''}${u.official?' · Cuenta oficial 🐱':''}</div>
+ return `<div class="profile-banner${bannerCls}">
+  ${u.bannerImg?`<img class="profile-banner-bg" src="${u.bannerImg}" alt="Banner de ${esc(u.name)}">`:''}
+  <button class="back-arrow banner-back" onclick="historyBack()" aria-label="Volver">←</button>
+  ${bannerMonaHtml(u,'profile-mona')}
+  <div class="profile-banner-like"><span class="thumb">👍</span><b>${likes}</b></div>
+ </div>
+ <section class="card profile-head ref">
+ <div class="profile-id">${avatarHtml(u,'big')}
+  <div class="grow"><h2>${nameHtml(u)}</h2><div class="meta">@${esc(u.username)}${u.username===CREATOR?' · 👑 Creadora de NekoChat':''}${u.official?' · Cuenta oficial 🐱':''}</div>
+  <div class="profile-badges"><span class="lv-badge">Lv${Math.max(1,Math.floor((u.points||0)/50)+1)}</span>${works.length||manhwas.length?'<span class="author-badge">✍️ Autora</span>':'<span class="author-badge">🌱 Autora nueva</span>'}${u.username===CREATOR?'<span class="creator-badge">👑 Creadora</span>':''}</div></div>
+ </div>
  ${u.bio?`<p style="margin:.55rem 0;line-height:1.45">${esc(u.bio)}</p>`:''}
- <div class="stat-row"><div class="stat"><b>${(u.following||[]).length}</b><span class="meta">Seguidos</span></div>
- <div class="stat"><b>${followersOf(username)}</b><span class="meta">Seguidores</span></div>
- <div class="stat"><b>❤️ ${likes}</b><span class="meta">Me gusta</span></div></div>
+ <div class="profile-follow-row">
+  <div class="follow-nums"><div><b>${(u.following||[]).length}</b><span>Seguidos</span></div>
+  <div><b>${followersOf(username)}</b><span>Seguidores</span></div></div>
+  ${me&&me.username===username?'<button class="edit-profile-btn profile-edit" onclick="go(\'settings\')">Editar perfil</button>'
+   :me?`<button class="edit-profile-btn profile-edit" onclick="toggleFollow('${username}')">${following?'Siguiendo ✓':'Seguir'}</button>`:''}
+ </div>
  <div class="card" style="margin:.4rem 0"><b>Nivel de fan</b><div class="meta">${fanLevel} · Grupo de fans al llegar a 100 seguidoras (${followersOf(username)}/100)</div>
  <div class="progress"><i style="width:${Math.min(100,followersOf(username))}%"></i></div>
  ${followersOf(username)>=100?`<button class="primary" style="margin-top:.6rem" onclick="go('fangroup',{username:'${username}'})">Entrar al grupo de fans</button>`:''}</div>
- ${me&&me.username!==username?`<div class="row" style="justify-content:center"><button class="primary" onclick="toggleFollow('${username}')">${following?'Siguiendo ✓':'Seguir'}</button>
+ ${me&&me.username!==username?`<div class="row" style="justify-content:center">
  <button onclick="openDm('${username}')">💬 Mensaje</button><button onclick="toggleBlock('${username}')">${isBlocked(username)?'Desbloquear':'🚫 Bloquear'}</button>
  <button onclick="reportItem('user','${username}')">🚩 Reportar</button></div>`:''}
- ${me&&me.username===username?'<button class="primary" onclick="go(\'settings\')">✏️ Editar mi perfil</button>':''}</section>
+ </section>
  <div class="tabs"><button class="${profileTab==='momentos'?'on':''}" onclick="profileTab='momentos';render()">Momentos</button>
  <button class="${profileTab==='trabajos'?'on':''}" onclick="profileTab='trabajos';render()">Trabajos</button></div>
  ${profileTab==='momentos'?(moments.map(postHtml).join('')||'<div class="empty">Sin momentos todavía</div>')
@@ -497,7 +507,7 @@ function messageHtml(w,m){
  const ch=charOf(w,m.who);
  const color=m.color||ch?.color||(m.side==='right'?'#ff5fa2':'#3f2070');
  const look=ch?.look||defaultLook();
- return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar">${chibiFace(look)}</div></div></div>
+ return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar">${chibiFace(look,true)}</div></div></div>
  <div class="msg ${m.side==='right'?'right':'left'}" style="--bubble:${color};background:${color}"><div class="who">${esc(m.who)}</div>
  ${m.img?`<img src="${m.img}" alt="${esc(m.caption||'Foto de la historia')}">`:''}${esc(m.text)}${m.caption?`<div class="caption">${esc(m.caption)}</div>`:''}</div></div>`;
 }
@@ -566,7 +576,7 @@ function phoneWindowHtml(w,msgs){
  const names=phoneParticipants(w,msgs);
  const shown=msgs.slice(0,phoneState.shown);
  return `<section class="phone-window" aria-label="Teléfono de la historia">
- <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar">${chibiFace(ch?.look)}</div></div>`}).join('')}
+ <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar">${chibiFace(ch?.look,true)}</div></div>`}).join('')}
  <div class="grow"><b>${esc(names.join(', '))}</b><div class="meta">${names.length>1?'Grupo':'En línea'} · mensajes por teléfono</div></div>
  <button class="icon-btn" onclick="closePhone()" aria-label="Cerrar teléfono">✕</button></div>
  <div class="phone-chat">${shown.map(m=>messageHtml(w,m)).join('')}
@@ -1163,7 +1173,7 @@ function vSettings(){
  <label class="camera-btn" aria-label="Elegir foto de perfil">📷<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label>
  <label class="banner-btn">🖼️ Banner<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label></div>
  <div class="grow"><h3>Tu foto de perfil 📸</h3>
- <p class="small">Toca la camarita y elige una foto de tu galería. Si no pones foto, se ve tu avatar vestible.</p>
+ <p class="small">Toca la camarita y elige una foto de tu galería: se ve en tu círculo y también arriba en tu banner, donde aparece la mona. Si no pones foto, arriba se ve tu avatar vestible.</p>
  <div class="profile-photo-actions">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
  ${me.bannerImg?'<button class="danger" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>':''}</div></div></div>
  <label style="margin-top:.8rem;display:block">Tu nombre</label><input id="setName" value="${esc(me.name)}">
@@ -1188,7 +1198,7 @@ function vSettings(){
  <button class="ghost" style="margin-top:.6rem" onclick="showTutorial(true)">🐱 Ver tutorial de Luna</button></section>
  ${me?`<div class="logout-zone"><button class="primary" style="width:100%;padding:1rem" onclick="confirmLogout()">Cerrar sesión de @${esc(me.username)}</button></div>`:''}`;
 }
-async function profilePhoto(input,field){const f=input.files[0];if(!f)return;me[field]=await fileToDataUrl(f,field==='photo'?520:1000,.85);save();toast(field==='photo'?'Foto de perfil puesta 📸':'Banner puesto 🖼️');render()}
+async function profilePhoto(input,field){const f=input.files[0];if(!f)return;me[field]=await fileToDataUrl(f,field==='photo'?900:1000,.85);save();toast(field==='photo'?'Foto puesta 📸 Se ve en tu círculo y arriba en tu banner':'Banner puesto 🖼️');render()}
 function saveProfile(){me.name=document.getElementById('setName').value.trim()||me.name;me.bio=document.getElementById('setBio').value.trim();save();toast('Perfil guardado ✓');render()}
 function pickAvatar(i){me.look=lookOfAvatar(AVATARS[i]);save();render();toast('Avatar puesto ✨')}
 function randomAvatar(){me.look=lookOfAvatar(AVATARS[Math.floor(Math.random()*AVATARS.length)]);save();render();toast('Avatar sorpresa 🎲')}
@@ -1438,19 +1448,33 @@ function chibiFull(look={},scene=true){
  const l={...defaultLook(),...look};
  return `<svg class="chibi-full" viewBox="0 0 300 380" role="img" aria-label="Avatar chibi de cuerpo completo">${scene?roomSvg(l.room):''}${chibiInner(l)}</svg>`;
 }
-function chibiFace(look={}){
+function chibiFace(look={},tight=false){
  const l={...defaultLook(),...look};
- return `<svg class="chibi-face" viewBox="58 8 184 184" role="img" aria-label="Avatar chibi"><rect x="58" y="8" width="184" height="184" fill="#3f2070"/>${chibiInner(l)}</svg>`;
+ /* En avatares chicos se acerca el encuadre a la cara para que los ojos se vean
+    igual de grandes y claros que en Mi cuenta; en grande se deja como estaba. */
+ const vb=tight?'76 34 148 148':'58 8 184 184';
+ const bg=tight?'<rect x="76" y="34" width="148" height="148" fill="#3f2070"/>':'<rect x="58" y="8" width="184" height="184" fill="#3f2070"/>';
+ return `<svg class="chibi-face" viewBox="${vb}" role="img" aria-label="Avatar chibi">${bg}${chibiInner(l)}</svg>`;
 }
 function avatarImg(look){return 'data:image/svg+xml;utf8,'+encodeURIComponent(chibiFull(look||{}))}
 function avatarHtml(x,size=''){
  if(!x)return `<div class="avatar-wrap ${size}"><div class="avatar">${lunaSvg()}</div></div>`;
  migrateLook(x);
  const frame=x.username===CREATOR?'creadora':(x.frame||'escritora');
- const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:chibiFace(x.look);
+ const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:chibiFace(x.look,size!=='big'&&size!=='huge');
  const luxe=['dorado','creadora','galaxia','estrellas','amatista'].includes(frame);
  return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div>${luxe?'<span class="frame-wings" aria-hidden="true"></span><span class="frame-sparkles" aria-hidden="true">✦&nbsp;&nbsp;✦</span>':''}<div class="frame-ring frame-${frame}"></div></div>`;
 }
+/* La mona de arriba: si la usuaria puso foto de perfil, esa misma foto se ve
+   también arriba en el banner, donde aparece la mona, como la referencia de
+   Vanesa; si no puso foto, se ve su avatar vestible de cuerpo completo. */
+function bannerMonaHtml(u,cls=''){
+ if(!u)return '';
+ migrateLook(u);
+ return u.photo?`<div class="banner-mona photo ${cls}"><img src="${u.photo}" alt="Foto de ${esc(u.name)} arriba en su banner"></div>`
+  :`<div class="banner-mona ${cls}">${chibiFull(u.look,false)}</div>`;
+}
+function monaPhotoBtn(){return `<label class="mona-photo-btn">📷 ${me&&me.photo?'Cambiar mi foto':'Poner mi foto aquí'}<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label>`}
 /* Vestidor: Ropa / Pelo / Cara / Extras / Cuarto / Con IA */
 let dressOpen=false,dressTab='ropa';
 function dressName(){return dressTarget&&dressTarget.type==='char'?draft.characters[dressTarget.i].name:(me?me.name:'')}
@@ -1578,7 +1602,9 @@ function vAccount(){
  const fav=(me.favGenre||'Romance 💗').replace(/\s*\S+$/,'');
  const bio=me.bio||(isCreator()?'#creadora':'');
  return `<section class="account-banner">
-   ${me.bannerImg?`<img class="account-banner-img" src="${me.bannerImg}" alt="Mi banner">`:`<div class="account-banner-art">${chibiFull(me.look,false)}</div>`}
+   ${me.bannerImg?`<img class="account-banner-img" src="${me.bannerImg}" alt="Mi banner">`:''}
+   ${bannerMonaHtml(me,'account-mona')}
+   ${monaPhotoBtn()}
    <div class="account-like"><span class="thumb">👍</span><b>${likes}</b></div>
    <div class="account-banner-icons">
     <button onclick="go('notifications')" aria-label="Notificaciones">🔔${badge?`<span class="badge abs">${badge}</span>`:''}</button>
@@ -1642,7 +1668,9 @@ function vSettings(){
  if(me){migrateLook(me);if(!dressTarget||dressTarget.type!=='char')dressTarget={type:'me'}}
  return `<div class="settings-head"><button class="back-arrow" onclick="go('account')" aria-label="Salir de Ajustes">←</button><h2>👤 Ajustes</h2></div>
  ${me?`<section class="settings-banner">
-   ${me.bannerImg?`<img src="${me.bannerImg}" alt="Mi banner">`:`<div class="settings-banner-art">${chibiFull(me.look,false)}</div>`}
+   ${me.bannerImg?`<img class="settings-banner-bg" src="${me.bannerImg}" alt="Mi banner">`:''}
+   ${bannerMonaHtml(me,'settings-mona')}
+   ${monaPhotoBtn()}
    <label class="change-banner center">🖼️ Cambiar banner 📸<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label>
    ${me.bannerImg?`<button class="remove-banner center" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>`:''}
   </section>
@@ -1650,7 +1678,7 @@ function vSettings(){
  <div class="profile-photo-side">${avatarHtml(me,'big')}
  <label class="camera-btn" aria-label="Elegir foto de perfil">📷<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label></div>
  <div class="grow"><h3>Tu foto de perfil 📸</h3>
- <p class="small">Toca la camarita y elige una foto de tu galería. Si no pones foto, se ve tu avatar vestible.</p>
+ <p class="small">Toca la camarita y elige una foto de tu galería: se ve en tu círculo y también arriba en tu banner, donde aparece la mona. Si no pones foto, arriba se ve tu avatar vestible.</p>
  <div class="profile-photo-actions">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
  ${me.bannerImg?'<button class="danger" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>':''}</div></div></div></section>
  <section class="card avatar-picker-card"><h3 style="text-align:center">Elige tu avatar</h3>
