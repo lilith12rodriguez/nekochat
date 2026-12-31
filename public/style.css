@@ -126,3 +126,56 @@ main{max-width:780px;margin:0 auto;padding:1rem 1rem 6.8rem;width:100%}
 #bottomnav button.nav-create .ic{font-size:1.7rem;font-weight:900}
 .my-work .kv{align-items:flex-start}.my-work .danger{white-space:nowrap}
 @media(max-width:430px){.cover{height:188px}.big-cover{height:178px}.pop-cover{height:218px}.sec-head h2{font-size:1.38rem}.discover-tabs{gap:.55rem}.discover-tabs>button{font-size:1.12rem}}
+
+/* Animaciones como la original: Luna, marcos, botones, teléfono, reacciones */
+button{transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+button:hover{transform:translateY(-1px)}button:active{transform:scale(.96)}
+main>*{animation:fadeSlide .38s ease both}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sheet{animation:sheetUp .34s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+.phone-window{animation:phonePop .36s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes phonePop{from{transform:translateY(60px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+.phone-chat .msg-row{animation:msgIn .3s ease both}
+@keyframes msgIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.phone-notif{animation:notifBounce .7s ease both}
+@keyframes notifBounce{0%{transform:translateY(-16px) scale(.92);opacity:0}55%{transform:translateY(4px) scale(1.03)}100%{transform:none;opacity:1}}
+#bottomnav button .ic{transition:transform .2s ease}
+#bottomnav button.on .ic{animation:navBounce .45s ease}
+@keyframes navBounce{0%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.18)}100%{transform:none}}
+.gold-bag{animation:bagShine 2.2s ease-in-out infinite}
+@keyframes bagShine{0%,100%{box-shadow:0 8px 22px rgba(255,196,0,.4)}50%{box-shadow:0 8px 30px rgba(255,209,102,.85),0 0 0 5px rgba(255,209,102,.18)}}
+.work,.big-card,.pop-card,.pack-card,.menu-item{transition:transform .2s ease,box-shadow .2s ease}
+.work:hover,.big-card:hover,.pop-card:hover,.pack-card:hover,.menu-item:hover{transform:translateY(-3px)}
+.cover img{transition:transform .35s ease}.work:hover .cover img,.big-card:hover .cover img,.pop-card:hover .cover img{transform:scale(1.05)}
+/* Marcos animados: corona que se balancea, alas que se mueven, destellos, brillo girando */
+.frame-ring::before{animation:crownSway 1.8s ease-in-out infinite alternate;transform-origin:50% 90%}
+@keyframes crownSway{from{transform:translateX(-50%) rotate(-9deg)}to{transform:translateX(-50%) rotate(9deg)}}
+.frame-dorado,.frame-creadora,.frame-galaxia,.frame-estrellas,.frame-amatista{animation:ringShine 2.6s linear infinite}
+@keyframes ringShine{0%{filter:brightness(1) hue-rotate(0deg)}50%{filter:brightness(1.3) hue-rotate(14deg)}100%{filter:brightness(1) hue-rotate(0deg)}}
+.frame-wings{position:absolute;inset:-4px -22px;z-index:0;pointer-events:none}
+.frame-wings::before,.frame-wings::after{content:'🪽';position:absolute;top:16%;font-size:1.55rem;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.frame-wings::before{left:-2px;transform:scaleX(-1);animation:wingFlapL 1.15s ease-in-out infinite alternate}
+.frame-wings::after{right:-2px;animation:wingFlapR 1.15s ease-in-out infinite alternate}
+@keyframes wingFlapL{from{transform:scaleX(-1) rotate(6deg)}to{transform:scaleX(-1) rotate(-16deg) translateY(-3px)}}
+@keyframes wingFlapR{from{transform:rotate(-6deg)}to{transform:rotate(16deg) translateY(-3px)}}
+.avatar-wrap.big .frame-wings::before,.avatar-wrap.big .frame-wings::after{font-size:2.1rem}
+.avatar-wrap.huge .frame-wings::before,.avatar-wrap.huge .frame-wings::after{font-size:2.7rem}
+.frame-sparkles{position:absolute;inset:-12px -8px;z-index:3;pointer-events:none;color:#ffe9a8;font-size:.85rem;display:flex;justify-content:space-between;align-items:flex-start;animation:twinkle 1.1s ease-in-out infinite alternate;text-shadow:0 0 8px #ffd166}
+/* Luna y chibi con imágenes reales */
+.luna-img{object-fit:cover;border-radius:50%}
+.splash-luna{border-radius:50%;box-shadow:0 0 0 5px rgba(255,209,102,.55),0 18px 44px rgba(0,0,0,.5)}
+.hero .hero-luna{border-radius:50%;border:3px solid rgba(255,255,255,.65)}
+.logo-luna{border-radius:50%;object-fit:cover}
+.tutorial-luna{border-radius:50%;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.sticker-btn img,.sticker-sent img,.pack-card img{width:76px;height:76px;object-fit:cover;border-radius:18px;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.sticker-sent img{width:128px;height:128px}
+.pack-card img{width:104px;height:104px}
+.sticker-btn{animation:stickerPop .3s ease both}
+@keyframes stickerPop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.sticker-sent{animation:giftPop .45s ease both}
+.big-reactions button{font-size:1.45rem;padding:.45rem .8rem;border-radius:999px}
+.big-reactions button.react-on{background:linear-gradient(90deg,var(--pink),#ff7eb6);animation:navBounce .45s ease}
+.react-bar{text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.editora-luna{width:74px;height:74px;border-radius:50%;object-fit:cover;border:3px solid var(--pink2);animation:floaty 1.5s ease-in-out infinite alternate}

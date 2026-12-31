@@ -101,17 +101,7 @@ function unreadNotifs(){return me?S.notifs.filter(n=>n.to===me.username&&!n.seen
 function unreadSupport(){if(!me)return 0;if(isCreator())return S.support.filter(m=>m.status==='pendiente').length;return S.support.filter(m=>m.from===me.username&&m.reply&&!m.seenReply).length}
 function nameHtml(u){const x=typeof u==='string'?user(u):u;if(!x)return esc(u);if(x.username===CREATOR)return `<span class="creator-name">👑 ${esc(x.name)}</span>`;const cls=x.nameStyle==='rosa'?'name-rosa':x.nameStyle==='cian'?'name-cian':x.nameStyle==='arcoiris'?'name-arcoiris':'';return cls?`<span class="${cls}">${esc(x.name)}</span>`:esc(x.name)}
 /* Arte: Luna, avatares chibi y portadas dibujadas en SVG */
-function lunaSvg(cls=''){return `<svg class="${cls}" viewBox="0 0 200 200" role="img" aria-label="Luna, la gatita de NekoChat">
- <path d="M48 62 L38 18 L78 42 M152 62 L162 18 L122 42" fill="#7c3aed" stroke="#4c1d95" stroke-width="5" stroke-linejoin="round"/>
- <path d="M52 55 L47 32 L68 45 M148 55 L153 32 L132 45" fill="#ffb7d5"/>
- <ellipse cx="100" cy="112" rx="68" ry="60" fill="#8b5cf6" stroke="#4c1d95" stroke-width="5"/>
- <ellipse cx="100" cy="132" rx="42" ry="34" fill="#c4b5fd"/>
- <circle cx="76" cy="106" r="9" fill="#24103f"/><circle cx="124" cy="106" r="9" fill="#24103f"/><circle cx="79" cy="103" r="3" fill="#fff"/><circle cx="127" cy="103" r="3" fill="#fff"/>
- <path d="M94 122 Q100 128 106 122" fill="none" stroke="#24103f" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="118" rx="6" ry="4" fill="#ff8fbf"/>
- <circle cx="58" cy="124" r="10" fill="#ff8fbf" opacity=".65"/><circle cx="142" cy="124" r="10" fill="#ff8fbf" opacity=".65"/>
- <path d="M28 112 H58 M34 128 L60 122 M172 112 H142 M166 128 L140 122" stroke="#ede9fe" stroke-width="4" stroke-linecap="round"/>
- <path d="M151 22 a24 24 0 1 0 14 34 a30 30 0 0 1 -14 -34" fill="#ffd166" stroke="#d97706" stroke-width="3"/>
- <path d="M58 164 Q100 184 142 164 L136 188 Q100 198 64 188 Z" fill="#db2777"/></svg>`}
+function lunaSvg(cls=''){const src=cls.includes('tutorial')?'/art/luna-tutorial.webp':cls.includes('editora')?'/art/luna-editora.webp':'/art/luna-carga.webp';return `<img class="${cls} luna-img" src="${src}" alt="Luna, la gatita de NekoChat" loading="lazy">`}
 function chibiSvg(look={},expr='feliz'){
  const l={...defaultLook(),...look};
  const mouth=expr==='rie'?'<path d="M88 104 Q100 118 112 104 Q100 112 88 104" fill="#7f1d3a"/>':expr==='llora'?'<path d="M90 112 Q100 104 110 112" fill="none" stroke="#7f1d3a" stroke-width="4" stroke-linecap="round"/><path d="M70 92 q-6 14 0 20 q7-6 0-20 M130 92 q6 14 0 20 q-7-6 0-20" fill="#7dd3fc"/>':expr==='enoja'?'<path d="M90 110 H110" stroke="#7f1d3a" stroke-width="4" stroke-linecap="round"/><path d="M66 78 L86 86 M134 78 L114 86" stroke="#3b214f" stroke-width="5" stroke-linecap="round"/>':expr==='sorprende'?'<ellipse cx="100" cy="108" rx="8" ry="11" fill="#7f1d3a"/>':'<path d="M89 104 Q100 113 111 104" fill="none" stroke="#7f1d3a" stroke-width="4" stroke-linecap="round"/>';
@@ -141,8 +131,9 @@ function chibiSvg(look={},expr='feliz'){
 function avatarHtml(x,size=''){
  if(!x)return `<div class="avatar-wrap ${size}"><div class="avatar">${lunaSvg()}</div></div>`;
  const frame=x.username===CREATOR?'creadora':(x.frame||'escritora');
- const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:chibiSvg(x.look);
- return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div><div class="frame-ring frame-${frame}"></div></div>`;
+ const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:`<img src="${(x.look&&(x.look.outfitStyle==='gamer'||x.look.hair==='#111827'))?'/art/chibi-chico.webp':'/art/chibi-base.webp'}" alt="Avatar chibi de ${esc(x.name)}">`;
+ const luxe=['dorado','creadora','galaxia','estrellas','amatista'].includes(frame);
+ return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div>${luxe?'<span class="frame-wings" aria-hidden="true"></span><span class="frame-sparkles" aria-hidden="true">✦&nbsp;&nbsp;✦</span>':''}<div class="frame-ring frame-${frame}"></div></div>`;
 }
 /* Portadas ilustradas estilo anime/manhwa, propias de NekoChat */
 function animeBust(x,y,s,hair,outfit,opts={}){
@@ -274,9 +265,9 @@ function vDiscover(){
  const popular=[...filtered].sort((a,b)=>((b.views||0)+(b.likes||[]).length*3+(b.gifts||0)*5)-((a.views||0)+(a.likes||[]).length*3+(a.gifts||0)*5));
  const days=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
  const tabBody=discoverTab==='novelas'
-  ? `<div class="card"><h3>📚 Novelas</h3><p class="small">Las novelas largas llegan pronto. Mientras tanto, tus cuentitos en chat están en ChatS 🐱</p></div>`
+  ? `<div class="sec-head"><h2>📚 Novelas</h2></div><p class="small">Las mismas historias, para leerlas capítulo por capítulo como novela.</p><div class="grid">${filtered.map(s=>workCard(s,'story')).join('')||'<div class="empty">Todavía no hay novelas aquí 🥹</div>'}</div>`
   : discoverTab==='audio'
-  ? `<div class="card"><h3>🎧 Audio</h3><p class="small">Abre cualquier cuentito y toca 🔊 para escucharlo en voz alta, mensaje por mensaje.</p></div>`
+  ? `<div class="sec-head"><h2>🎧 Audio</h2></div><p class="small">Escucha cualquier cuentito en voz alta, mensaje por mensaje.</p>${filtered.map(s=>`<div class="card row"><div class="cover" style="width:64px;height:80px;border-radius:14px;flex:0 0 auto">${coverArt(s)}</div><div class="grow"><b>${esc(s.title)}</b><div class="meta">por ${esc(user(s.author)?.name||s.author)} · ${s.chapters.length} capítulos</div></div><button class="primary" onclick="speakWork('${s.id}')">🔊 Escuchar</button></div>`).join('')||'<div class="empty">Todavía no hay audios aquí 🥹</div>'}`
   : `
  <div class="sec-head"><h2>🎀 Recomendaciones<br>Recientes</h2><button class="more-btn" onclick="toast('Estas son las más recientes 🐱')">Más ›</button></div>
  <div class="h-scroll">${recent.map(s=>bigCard(s)).join('')||'<div class="empty">Todavía no hay obras aquí 🥹</div>'}</div>
@@ -490,7 +481,7 @@ function messageHtml(w,m){
  const ch=charOf(w,m.who);
  const color=m.color||ch?.color||(m.side==='right'?'#ff5fa2':'#3f2070');
  const look=ch?.look||defaultLook();
- return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar">${chibiSvg(look)}</div></div></div>
+ return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar"><img src="/art/chibi-base.webp" alt=""></div></div></div>
  <div class="msg ${m.side==='right'?'right':'left'}" style="--bubble:${color};background:${color}"><div class="who">${esc(m.who)}</div>
  ${m.img?`<img src="${m.img}" alt="${esc(m.caption||'Foto de la historia')}">`:''}${esc(m.text)}${m.caption?`<div class="caption">${esc(m.caption)}</div>`:''}</div></div>`;
 }
@@ -502,7 +493,9 @@ function endOfChapterHtml(kind,id,idx){
  const next=idx+1<w.chapters.length
   ?`<button class="primary" style="width:100%;padding:1.05rem;font-size:1.05rem" onclick="readChapter('${kind}','${id}',${idx+1})">Siguiente capítulo →</button>`
   :'<div class="empty">Este es el último capítulo por ahora 🐱</div>';
- return `${poll}<div class="end-bar"><h3>¿Te gustó el capítulo?</h3><div class="end-actions">
+ const reacts=['❤️','😂','🥹','😲','🔥','👏'];
+ const reactBar=`<div class="end-bar react-bar"><h3>Reacciona al capítulo</h3><div class="quick-reactions big-reactions">${reacts.map(e=>{const n=Object.values(c.reactions||{}).filter(v=>v===e).length;const mine=me&&(c.reactions||{})[me.username]===e;return `<button class="${mine?'on react-on':''}" onclick="reactChapter('${kind}','${id}',${idx},'${e}')">${e}${n?' '+n:''}</button>`}).join('')}</div></div>`;
+ return `${poll}${reactBar}<div class="end-bar"><h3>¿Te gustó el capítulo?</h3><div class="end-actions">
  <button onclick="toggleLike('${kind}','${id}')">${liked?'❤️ Te gusta':'🤍 Me gusta'} · ${(w.likes||[]).length}</button>
  <button onclick="toggleFollow('${w.author}')">${following?'Siguiendo ✓':'Seguir autora'}</button>
  <button onclick="giftMenu('${kind}','${id}')">🎁 Regalos</button>
@@ -511,6 +504,7 @@ function endOfChapterHtml(kind,id,idx){
  <button onclick="downloadChapter('${kind}','${id}',${idx})">⬇️ Descargar</button></div>
  ${me?commentBar(`sendComment('${id}',null,true)`,`stickerPicker(t=>sendComment('${id}',t,true))`,'Di algo…','commentText'):''}</div>${next}`;
 }
+function reactChapter(kind,id,idx,e){if(needLogin())return;const c=getWork(kind,id).chapters[idx];c.reactions=c.reactions||{};c.reactions[me.username]=c.reactions[me.username]===e?undefined:e;if(!c.reactions[me.username])delete c.reactions[me.username];save();render()}
 function votePoll(kind,id,idx,opt){if(needLogin())return;const c=getWork(kind,id).chapters[idx];c.poll.votes=c.poll.votes||{};c.poll.votes[me.username]=opt;save();render();toast('Voto guardado 🗳️')}
 function voteWork(kind,id){if(needLogin())return;const w=getWork(kind,id);w.voters=w.voters||[];if(w.voters.includes(me.username))return toast('Ya votaste por esta obra 🐱');w.voters.push(me.username);w.votes=(w.votes||0)+1;save();render()}
 function vReader(kind,id,idx){
@@ -556,7 +550,7 @@ function phoneWindowHtml(w,msgs){
  const names=phoneParticipants(w,msgs);
  const shown=msgs.slice(0,phoneState.shown);
  return `<section class="phone-window" aria-label="Teléfono de la historia">
- <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar">${chibiSvg(ch?.look||defaultLook())}</div></div>`}).join('')}
+ <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar"><img src="/art/chibi-base.webp" alt=""></div></div>`}).join('')}
  <div class="grow"><b>${esc(names.join(', '))}</b><div class="meta">${names.length>1?'Grupo':'En línea'} · mensajes por teléfono</div></div>
  <button class="icon-btn" onclick="closePhone()" aria-label="Cerrar teléfono">✕</button></div>
  <div class="phone-chat">${shown.map(m=>messageHtml(w,m)).join('')}
@@ -573,6 +567,7 @@ function advancePhone(){
   if(phoneState.shown<msgs.length)setTimeout(advancePhone,650)},850);
 }
 function closePhone(){phoneState=null;if(readerState){readerState.phoneDone=true;const w=getWork(view.kind,view.id);readerState.shown=w.chapters[view.idx].messages.length}render()}
+function speakWork(id){const w=getWork('story',id);if(!w)return;readChapter('story',id,0);setTimeout(()=>speakChapter(),450)}
 let speaking=false;
 function speakChapter(){
  if(!('speechSynthesis' in window))return toast('Este navegador no puede leer en voz alta 🥹');
@@ -678,7 +673,7 @@ function vCreate(){
   <button class="icon-btn danger" onclick="draft.messages.splice(${i},1);draftDirty();render()">✕</button></div></div>`).join('')}
  <div class="row"><button onclick="addMessage('Narración')">＋ Narración</button><button onclick="addMessage(draft.characters[1]?.name||'Personaje 2')">＋ Mensaje</button>
  <button onclick="addMessage('Yo','phone')">＋ 📱 Teléfono</button></div></section>
- <section class="card"><h3>🐱 Luna editora</h3><p class="small" id="lunaOut">Luna revisa tu capítulo y te ayuda con el final de suspenso.</p>
+ <section class="card"><div class="row">${lunaSvg('editora-luna')}<h3>🐱 Luna editora</h3></div><p class="small" id="lunaOut">Luna revisa tu capítulo y te ayuda con el final de suspenso.</p>
  <div class="row"><button onclick="lunaHelp()">🐱 Luna, ayúdame</button><button onclick="lunaCover()">🎨 Portada con Luna · 60 🪙</button></div></section>
  <div class="row"><button class="ghost grow" onclick="draftDirty();toast('Borrador guardado en tu cuenta ✓')">Guardar capítulo</button>
  <button class="primary grow" style="padding:.9rem" onclick="publishStory()">${draft.schedule?'Programar capítulo 📅':'Publicar obra'}</button></div>
@@ -791,7 +786,7 @@ function vWritingArea(){
  <section class="card"><div class="row">${avatarHtml(me,'big')}<div class="grow"><b>${nameHtml(me)}</b>
  <div class="meta">${isCreator()?'👑 Creadora · ':''}AUTORA · Nivel ${Math.max(1,Math.floor(likes/10)+1)} · ${followersOf(me.username)} seguidoras</div>
  <p class="small" style="margin-top:.4rem">Mensaje del día: escribe un poquito hoy, tu historia te espera 🐱</p></div></div></section>
- <section class="card"><h3>🐱 Mi Editora Luna</h3><p class="small">Luna revisa tus capítulos, te ayuda con portadas y finales de suspenso.</p>
+ <section class="card"><div class="row">${lunaSvg('editora-luna')}<h3>🐱 Mi Editora Luna</h3></div><p class="small">Luna revisa tus capítulos, te ayuda con portadas y finales de suspenso.</p>
  <button class="primary" onclick="go('create')">Escribir con Luna</button></section>
  <section class="card"><h3>📊 Estadísticas de autora</h3>
  <div class="stat-row"><div class="stat"><b>${views}</b><span class="meta">Vistas</span></div><div class="stat"><b>${likes}</b><span class="meta">Me gusta</span></div><div class="stat"><b>${comments}</b><span class="meta">Comentarios</span></div></div>
@@ -1061,12 +1056,9 @@ function sendGift(kind,id,icon,name,price){
 }
 /* Stickers dibujados: avatar, Luna, gatitos y más, con texto legible */
 function stickerArt(kind,expr){
- if(kind==='avatar'&&me)return chibiSvg(me.look,expr==='rie'?'rie':expr==='llora'?'llora':expr==='enoja'?'enoja':expr==='ama'||expr==='corazon'?'ama':expr==='sorprende'?'sorprende':'feliz');
- if(kind.startsWith('luna')||kind==='gatitos')return lunaSvg();
- if(kind==='parejita')return `<svg viewBox="0 0 200 200"><g transform="translate(-28,18) scale(.82)">${chibiSvg({...defaultLook(),hair:'#db2777'})}</g><g transform="translate(58,18) scale(.82)">${chibiSvg({...defaultLook(),hair:'#312e81',outfit:'#2563eb'})}</g><path d="M100 42 c-14-18-40 2-22 22 l22 17 22-17 c18-20-8-40-22-22Z" fill="#ff5fa2"/></svg>`;
- if(kind==='chica')return chibiSvg({...defaultLook(),hair:'#db2777',outfit:'#ff8fbf'},expr);
- if(kind==='horoscopo')return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" fill="#312e81"/><path d="M128 42 a58 58 0 1 0 30 72 a68 68 0 0 1 -30 -72" fill="#ffd166"/><g fill="#fff"><path d="M52 58 l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><circle cx="150" cy="140" r="5"/><circle cx="66" cy="146" r="4"/></g></svg>`;
- return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="76" fill="#7c3aed"/><text x="100" y="128" text-anchor="middle" font-size="76">${expr==='confeti'?'🎉':expr==='estrella'?'⭐':'🐱'}</text></svg>`;
+ const art={'luna-fiesta':'/art/sticker-luna-fiesta.webp','luna-gatitos':'/art/sticker-luna-gatitos.webp',gatitos:'/art/sticker-gatitos.webp',parejita:'/art/sticker-parejita.webp',chica:'/art/sticker-chica.webp',horoscopo:'/art/sticker-horoscopo.webp',apoya:'/art/sticker-apoya.webp',avatar:(me&&me.photo)?me.photo:'/art/chibi-base.webp'};
+ const tilt=expr==='rie'?'transform:rotate(-4deg)':expr==='ama'||expr==='corazon'?'transform:scale(1.06)':expr==='sorprende'?'transform:rotate(4deg) scale(1.04)':'';
+ return `<img src="${art[kind]||art.gatitos}" alt="Sticker" style="${tilt}" loading="lazy">`;
 }
 function stickerSentHtml(packId,expr){
  const pack=STICKER_PACKS.find(p=>p.id===packId)||STICKER_PACKS[1];
@@ -1204,7 +1196,7 @@ function renderDress(){
  const choice=(key,value,icon,label)=>`<button class="dress-opt ${look[key]===value?'on':''}" onclick="setDress('${key}','${value}')"><span class="ic">${icon}</span>${label}</button>`;
  const colorChoice=(key,value,label)=>`<button class="dress-opt ${look[key]===value?'on':''}" onclick="setDress('${key}','${value}')"><span class="ic" style="color:${value}">●</span>${label}</button>`;
  document.getElementById('modal').innerHTML=`<div class="sheet"><div class="row"><h3 class="grow">👗 Vestidor chibi</h3><button class="icon-btn" onclick="closeModal();render()">✕</button></div>
- <div style="width:190px;height:190px;margin:0 auto">${chibiSvg(look)}</div>
+ <div style="width:190px;height:190px;margin:0 auto">${chibiSvg(look)}</div><p class="small" style="text-align:center">Así se ve tu look al vestirte; tu avatar en la app usa la ilustración chibi.</p>
  ${opt('Pelo',[choice('hairStyle','largo','💇‍♀️','Largo'),choice('hairStyle','corto','✂️','Corto'),choice('hairStyle','coletas','🎀','Coletas'),choice('hairStyle','mono','🌸','Moño')].join(''))}
  ${opt('Color de pelo',[['#111827','Negro'],['#5b3427','Café'],['#db2777','Rosa'],['#7c3aed','Morado'],['#2563eb','Azul'],['#d97706','Dorado']].map(([v,l])=>colorChoice('hair',v,l)).join(''))}
  ${opt('Ropita',[choice('outfitStyle','vestido','👗','Vestido'),choice('outfitStyle','uniforme','🎒','Uniforme'),choice('outfitStyle','bruja','🧙‍♀️','Brujita'),choice('outfitStyle','gamer','🎧','Gamer')].join(''))}
