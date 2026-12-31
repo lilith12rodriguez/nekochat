@@ -61,7 +61,7 @@ function seed(){
   users:[
    {id:'u-neko',name:'NekoChat 🐱',username:'nekochat',pass:'',coins:0,points:0,coupons:0,following:[],owned:[],official:true,look:{...defaultLook(),hair:'#8b5cf6',outfit:'#7c3aed',accessory:'luna'},frame:'galaxia'},
    {id:'u-creator',name:'Amalia',username:CREATOR,pass:'',coins:999,points:999,coupons:0,following:[],owned:[],creator:true,look:{...defaultLook(),hair:'#8b5cf6',outfit:'#db2777',accessory:'corona'},frame:'creadora',nameStyle:'dorado'}],
-  stories:ex.map(([g,title,icon,c1,c2,syn],i)=>({id:'s'+i,title,genres:[g],author:'nekochat',icon,cover:`linear-gradient(135deg,${c1},${c2})`,c1,c2,example:true,synopsis:syn,likes:[],views:0,gifts:0,created:Date.now()-i*86400000,updateDay:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][i%7],characters:chars,
+  stories:ex.map(([g,title,icon,c1,c2,syn],i)=>({id:'s'+i,coverImg:'covers/'+['biblioteca','colores','carta','gato','terror','llave','luna','escuela','amigas'][i]+'.jpg',title,genres:[g],author:'nekochat',icon,cover:`linear-gradient(135deg,${c1},${c2})`,c1,c2,example:true,synopsis:syn,likes:[],views:0,gifts:0,created:Date.now()-i*86400000,updateDay:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][i%7],characters:chars,
    chapters:[1,2].map(n=>({id:'c'+i+'-'+n,title:'Capítulo '+n+' · '+(n===1?'Todo empieza con un mensaje':'Lo que nadie vio'),poll:{q:'¿Qué crees que pase después?',options:['Va a decir la verdad','Va a huir','Alguien los descubre'],votes:{}},
     messages:[
      {who:'Narración',text:'Todo empezó con un mensaje que no esperaba…',side:'narr'},
@@ -80,7 +80,7 @@ let readerState=null,phoneState=null,draft=null,editorState=null,adultConfirmed=
 function normalize(){
  S.notifs=S.notifs||[];S.fanMessages=S.fanMessages||[];S.dms=S.dms||[];S.contests=S.contests||[];
  S.users.forEach(u=>{u.look=u.look||defaultLook();u.owned=u.owned||[];u.following=u.following||[];u.favorites=u.favorites||[];u.progress=u.progress||{};u.blocked=u.blocked||[];u.stickerPacks=u.stickerPacks||['avatar','gatitos','apoya'];u.points=u.points||0;u.coupons=u.coupons||0;u.reading=u.reading||{brightness:1,font:16,bg:'normal'};u.streakDays=u.streakDays||[]});
- S.stories.forEach(s=>{s.genres=s.genres||[s.genre||'Romance 💗'];s.characters=s.characters||[];s.likes=s.likes||[];s.chapters=s.chapters||[]});
+ S.stories.forEach(s=>{const ci=['biblioteca','colores','carta','gato','terror','llave','luna','escuela','amigas'][parseInt(String(s.id).slice(1))];if(s.example&&ci&&(!s.coverImg||s.coverImg.startsWith('covers/')))s.coverImg='covers/'+ci+'.jpg';s.genres=s.genres||[s.genre||'Romance 💗'];s.characters=s.characters||[];s.likes=s.likes||[];s.chapters=s.chapters||[]});
  S.manhwas.forEach(m=>{m.genres=m.genres||['Romance 💗'];m.likes=m.likes||[];m.chapters=m.chapters||[]});
 }
 async function loadState(){
@@ -622,7 +622,7 @@ const pickedGenres=()=>[...document.querySelectorAll('.genre-chip.on')].map(b=>b
 function blankDraft(){return{title:'',synopsis:'',icon:'🐱',genres:['Romance 💗'],updateDay:'Sábado',schedule:'',
  characters:[{name:'Yo',color:'#ff5fa2',look:defaultLook()},{name:'Personaje 2',color:'#7c3aed',look:{...defaultLook(),hair:'#312e81',outfit:'#2563eb'}}],
  messages:[{who:'Narración',text:'Todo empezó…',side:'narr',mode:'persona'},{who:'Personaje 2',text:'¿Estás despierta? 🥹',side:'left',mode:'phone'},{who:'Yo',text:'Sipi, dime 👀',side:'right',mode:'phone'}],
- existingId:'',chapterTitle:'Capítulo 1',pollQ:'',savedAt:null}}
+ existingId:'',coverImg:'',chapterTitle:'Capítulo 1',pollQ:'',savedAt:null}}
 function loadDraft(){
  if(draft)return draft;
  try{const raw=localStorage.getItem('nekochat-draft-'+(me?.username||'invitada'));draft=raw?JSON.parse(raw):blankDraft()}catch{draft=blankDraft()}
@@ -646,6 +646,11 @@ function vCreate(){
  <section class="card"><label>Título de la obra</label><input id="stTitle" value="${esc(draft.title)}" placeholder="El nombre de tu historia" oninput="draftDirty()">
  <label>Sinopsis</label><textarea id="stSyn" rows="2" oninput="draftDirty()">${esc(draft.synopsis)}</textarea>
  ${genrePicker(draft.genres)}
+ <label>Foto de portada de tu obra 📸</label>
+ <div class="row" style="align-items:flex-start">${draft.coverImg?`<div class="cover" style="width:92px;height:122px;border-radius:16px;flex:0 0 auto"><img src="${draft.coverImg}" alt="Vista previa de tu portada"></div>`:'<div class="empty" style="flex:1;margin:0">Sin foto todavía: se verá la portada dibujada.</div>'}
+ <div class="grow"><label class="primary" style="border-radius:999px;padding:.58rem 1rem;cursor:pointer;display:inline-block">📷 ${draft.coverImg?'Cambiar foto':'Subir foto de portada'}<input type="file" accept="image/*" hidden onchange="storyCoverPhoto(this)"></label>
+ ${draft.coverImg?'<br><button class="danger" style="margin-top:.55rem" onclick="draft.coverImg=String();draftDirty();render()">🗑️ Quitar foto</button>':''}
+ <p class="small" style="margin-top:.45rem">Elige una imagen de tu galería, como en la original.</p></div></div>
  <div class="row"><div class="grow"><label>Portada (emoji)</label><input id="stIcon" value="${esc(draft.icon)}" maxlength="4" oninput="draftDirty()"></div>
  <div class="grow"><label>Actualiza cada</label><select id="stDay" onchange="draftDirty()">${['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].map(d=>`<option ${draft.updateDay===d?'selected':''}>${d}</option>`).join('')}</select></div></div>
  <label>Publicar en una obra que ya tengo</label><select id="stExisting" onchange="draftDirty()"><option value="">✨ Obra nueva</option>
@@ -691,6 +696,9 @@ async function fileToDataUrl(file,max=900,quality=.82){
  return canvas.toDataURL('image/jpeg',quality)}finally{URL.revokeObjectURL(url)}
 }
 async function messagePhoto(i,input){const f=input.files[0];if(!f)return;draft.messages[i].img=await fileToDataUrl(f,760);draftDirty();render()}
+async function storyCoverPhoto(input){const f=input.files[0];if(!f)return;draft.coverImg=await fileToDataUrl(f,800,.85);draftDirty();toast('Foto de portada puesta 📸');render()}
+async function workCoverPhoto(kind,id,input){const f=input.files[0];if(!f)return;const w=getWork(kind,id);if(!w||!me||w.author!==me.username)return toast('Solo la autora puede cambiar la portada 🥹');w.coverImg=await fileToDataUrl(f,800,.85);save();toast('Portada cambiada 📸');render()}
+function removeWorkCover(kind,id){const w=getWork(kind,id);if(!w||!me||w.author!==me.username)return;w.coverImg='';save();toast('Foto de portada quitada');render()}
 function lunaHelp(){
  draftDirty();const msgs=draft.messages.filter(m=>m.text.trim());
  const out=document.getElementById('lunaOut');
@@ -711,10 +719,10 @@ function publishStory(){
   scheduledAt:draft.schedule?new Date(draft.schedule).getTime():null,
   poll:draft.pollQ?{q:draft.pollQ,options:['Va a decir la verdad','Va a huir','Alguien los descubre'],votes:{}}:null};
  let story=S.stories.find(s=>s.id===draft.existingId&&s.author===me.username);
- if(story){story.chapters.push(chapter);story.characters=JSON.parse(JSON.stringify(draft.characters))}
+ if(story){story.chapters.push(chapter);story.characters=JSON.parse(JSON.stringify(draft.characters));if(draft.coverImg)story.coverImg=draft.coverImg;story.genres=draft.genres.slice();story.synopsis=draft.synopsis.trim()||story.synopsis}
  else{story={id:uid(),title:draft.title.trim(),genres:draft.genres.slice(),author:me.username,icon:draft.icon||'🐱',
   cover:draft.coverByLuna?'linear-gradient(135deg,#7c3aed,#ff5fa2,#ffd166)':'linear-gradient(135deg,#ff8fbf,#7c3aed)',c1:'#ff8fbf',c2:'#7c3aed',
-  synopsis:draft.synopsis.trim(),likes:[],views:0,gifts:0,votes:0,created:Date.now(),updateDay:draft.updateDay,
+  coverImg:draft.coverImg||'',synopsis:draft.synopsis.trim(),likes:[],views:0,gifts:0,votes:0,created:Date.now(),updateDay:draft.updateDay,
   characters:JSON.parse(JSON.stringify(draft.characters)),chapters:[chapter]};
   S.stories.unshift(story)}
  me.coins=(me.coins||0)+30;me.points=(me.points||0)+10;
@@ -730,7 +738,8 @@ function myWorkCard(s){
  <div class="grow"><b>${esc(s.title)}</b><div class="meta">❤️ ${(s.likes||[]).length} · 👀 ${s.views||0} · ${s.chapters.length} capítulo(s)</div>${genreTags(s)}
  <div class="row" style="margin-top:.55rem"><button onclick="openWork('story','${s.id}')">Ver</button>
  <button onclick="go('create')">＋ Capítulo</button>
- ${mine?`<button class="danger" onclick="confirmDeleteWork('${s.id}')">🗑️ Borrar obra</button>`:''}</div></div></div>
+ ${mine?`<button class="danger" onclick="confirmDeleteWork('${s.id}')">🗑️ Borrar obra</button>`:''}</div>
+ ${mine?`<div class="row" style="margin-top:.55rem"><label class="ghost" style="border-radius:999px;padding:.55rem 1rem;cursor:pointer;color:var(--text)">📷 ${s.coverImg?'Cambiar portada':'Poner foto de portada'}<input type="file" accept="image/*" hidden onchange="workCoverPhoto('story','${s.id}',this)"></label>${s.coverImg&&!String(s.coverImg).startsWith('covers/')?`<button class="danger" onclick="removeWorkCover('story','${s.id}')">Quitar foto</button>`:''}</div>`:''}</div></div>
  <h4 style="margin:.8rem 0 .3rem">Capítulos</h4>
  ${s.chapters.map((c,i)=>`<div class="kv"><span>${i+1}. ${esc(c.title)}${c.scheduledAt&&c.scheduledAt>Date.now()?' <span class="meta">📅 programado</span>':''}</span>
  <span class="row"><button onclick="readChapter('story','${s.id}',${i})">Leer</button>
@@ -798,7 +807,7 @@ function vWritingArea(){
  ${isCreator()?`<h3>Mis manhwas subidos</h3><div class="grid">${S.manhwas.map(m=>workCard(m,'manhwa')).join('')||'<div class="empty">Ninguno todavía</div>'}</div>`:''}`;
 }
 /* Subir manhwa + editor quitar panel */
-let uploadPages=[];
+let uploadPages=[],uploadCover='';
 function vUploadManhwa(){
  if(!isCreator())return '<div class="empty"><span class="big-ic">👑</span>Solo la creadora sube manhwas. Las autoras crean chat stories.</div>';
  return `<button class="back-arrow" onclick="go('manhwas')" aria-label="Volver">←</button><h2>Subir manhwa 👑</h2>
@@ -809,6 +818,10 @@ function vUploadManhwa(){
  <div class="row"><div class="grow"><label>¿Es BL?</label><select id="mhBl"><option value="">No, normal</option><option value="1">Sí, es BL 💙</option></select></div>
  <div class="grow"><label>¿Es +18?</label><select id="mhAdult"><option value="">No</option><option value="1">Sí, +18 🔞</option></select></div>
  <div class="grow"><label>Estado</label><select id="mhStatus"><option>En curso</option><option>Finalizada</option></select></div></div>
+ <label>Foto de portada del manhwa 📸</label>
+ <div class="row" style="align-items:flex-start">${uploadCover?`<div class="cover" style="width:92px;height:122px;border-radius:16px;flex:0 0 auto"><img src="${uploadCover}" alt="Vista previa de la portada"></div>`:'<div class="empty" style="flex:1;margin:0">Sin foto: se usará la primera página.</div>'}
+ <div class="grow"><label class="primary" style="border-radius:999px;padding:.58rem 1rem;cursor:pointer;display:inline-block">📷 ${uploadCover?'Cambiar foto':'Subir foto de portada'}<input type="file" accept="image/*" hidden onchange="manhwaCoverPhoto(this)"></label>
+ ${uploadCover?'<br><button class="danger" style="margin-top:.55rem" onclick="uploadCover=String();render()">🗑️ Quitar foto</button>':''}</div></div>
  <label>PDF o imágenes de las páginas</label><input type="file" id="mhFile" accept="application/pdf,image/*" multiple onchange="loadManhwaFiles(this)">
  <p class="small" id="mhStatusText">El PDF se convierte en páginas para leer bajando, sin pasar de página en página. Sube solo manhwas tuyos o con permiso.</p>
  <div id="mhPreview">${uploadPages.length?`<p class="small">✅ ${uploadPages.length} páginas listas. Puedes quitar el panel que sobre antes de publicar.</p>
@@ -816,8 +829,10 @@ function vUploadManhwa(){
  <button class="gold" style="width:100%;margin-top:.8rem" onclick="publishManhwa()">Publicar manhwa</button></section>
  <h3>Mis manhwas subidos</h3>${S.manhwas.map(m=>`<div class="card row"><div class="grow"><b>${esc(m.title)}</b><div class="meta">${m.chapters.length} capítulos${m.bl?' · BL 💙':''}${m.adult?' · +18 🔞':''}</div>${genreTags(m)}</div>
  <button onclick="openWork('manhwa','${m.id}')">Ver</button><button onclick="openPanelEditor('${m.id}')">Editar ✂️</button>
- <button onclick="toggleManhwaBl('${m.id}')">${m.bl?'Quitar BL':'Marcar BL'}</button></div>`).join('')||'<div class="empty">Ninguno todavía</div>'}`;
+ <button onclick="toggleManhwaBl('${m.id}')">${m.bl?'Quitar BL':'Marcar BL'}</button>
+ <label class="ghost" style="border-radius:999px;padding:.55rem 1rem;cursor:pointer;color:var(--text)">📷 Portada<input type="file" accept="image/*" hidden onchange="workCoverPhoto('manhwa','${m.id}',this)"></label></div>`).join('')||'<div class="empty">Ninguno todavía</div>'}`;
 }
+async function manhwaCoverPhoto(input){const f=input.files[0];if(!f)return;uploadCover=await fileToDataUrl(f,800,.85);toast('Foto de portada puesta 📸');render()}
 function toggleManhwaBl(id){const m=S.manhwas.find(x=>x.id===id);m.bl=!m.bl;save();render()}
 async function loadManhwaFiles(input){
  const files=[...input.files];if(!files.length)return;
@@ -852,12 +867,12 @@ function publishManhwa(){
  if(!title||!uploadPages.length)return toast('Pon título y elige el PDF o las imágenes 🥹');
  const chapter={id:uid(),title:document.getElementById('mhChapter').value.trim()||'Capítulo 1',pages:JSON.parse(JSON.stringify(uploadPages))};
  let m=S.manhwas.find(x=>x.title.toLowerCase()===title.toLowerCase());
- if(m){m.chapters.push(chapter);m.bl=!!document.getElementById('mhBl').value;m.adult=!!document.getElementById('mhAdult').value;m.status=document.getElementById('mhStatus').value;m.genres=pickedGenres()}
+ if(m){m.chapters.push(chapter);if(uploadCover)m.coverImg=uploadCover;m.bl=!!document.getElementById('mhBl').value;m.adult=!!document.getElementById('mhAdult').value;m.status=document.getElementById('mhStatus').value;m.genres=pickedGenres()}
  else{m={id:uid(),title,author:CREATOR,icon:'🌙',cover:'linear-gradient(135deg,#312e81,#db2777)',c1:'#312e81',c2:'#db2777',
   synopsis:document.getElementById('mhSyn').value.trim(),genres:pickedGenres(),bl:!!document.getElementById('mhBl').value,
-  adult:!!document.getElementById('mhAdult').value,status:document.getElementById('mhStatus').value,likes:[],views:0,gifts:0,created:Date.now(),chapters:[chapter]};
+  adult:!!document.getElementById('mhAdult').value,status:document.getElementById('mhStatus').value,coverImg:uploadCover||(chapter.pages[0]?.src||''),likes:[],views:0,gifts:0,created:Date.now(),chapters:[chapter]};
   S.manhwas.unshift(m)}
- uploadPages=[];save();toast('¡Manhwa publicado! 🌙');openWork('manhwa',m.id);
+ uploadPages=[];uploadCover='';save();toast('¡Manhwa publicado! 🌙');openWork('manhwa',m.id);
 }
 function openPanelEditor(manhwaId){
  let pages,chapterIdx=0;
