@@ -335,3 +335,34 @@ main>*{animation:fadeSlide .38s ease both}
 .tabs button.on{background:none;color:#fff}
 .tabs button.on::after{content:'';position:absolute;left:22%;right:22%;bottom:0;height:6px;border-radius:0 0 99px 99px;background:#ff2f92}
 @media(max-width:420px){.profile-banner{height:216px}.profile-mona{width:148px;right:2.2rem}.account-mona{width:140px}.settings-mona{width:110px}}
+
+/* ===== Banner-cuarto y DIY Avatar (referencia de Vanesa, adaptado a NekoChat) ===== */
+.room-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.profile-banner{height:300px;margin-bottom:-46px;border-radius:0 0 30px 30px}
+.account-banner{height:280px}
+.settings-banner{height:240px}
+.banner-mona{right:50%;transform:translateX(78%);width:190px;z-index:2}
+.account-mona{width:200px}
+.profile-mona{width:200px}
+.settings-mona{width:170px}
+.profile-head.ref{position:relative;z-index:3;border-radius:28px 28px 20px 20px}
+.account-head{position:relative;z-index:3}
+.change-banner,.remove-banner{z-index:4}
+.account-like,.profile-banner-like{z-index:4}
+.diy-room{position:relative;height:min(78vh,640px);min-height:520px;border-radius:28px;overflow:hidden;box-shadow:0 18px 40px rgba(219,39,119,.3);background:#fde7f3}
+.diy-top{position:absolute;top:.7rem;left:.7rem;right:.7rem;display:flex;gap:.45rem;align-items:center;z-index:5}
+.diy-back{width:46px;height:46px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#ff8fbf);color:#fff;font-size:1.35rem;font-weight:900;padding:0}
+.diy-pill{background:rgba(255,255,255,.88);color:#7a2458;border-radius:999px;padding:.42rem .75rem;font-weight:900;font-size:.86rem;box-shadow:0 4px 14px rgba(122,36,88,.18)}
+.diy-name{position:absolute;left:.8rem;top:4.4rem;z-index:5;display:flex;align-items:center;gap:.45rem;background:rgba(90,40,110,.55);color:#fff;border-radius:999px;padding:.22rem .8rem .22rem .25rem}
+.diy-name .avatar-wrap{width:38px;height:38px}
+.diy-mona{position:absolute;left:50%;bottom:4.6rem;transform:translateX(-50%);height:min(62vh,500px);z-index:3;filter:drop-shadow(0 14px 18px rgba(90,10,50,.28));pointer-events:none}
+.diy-mona svg{height:100%;width:auto}
+.diy-side{position:absolute;top:9.5rem;z-index:5;display:flex;flex-direction:column;gap:.85rem}
+.diy-side.left{left:.65rem}.diy-side.right{right:.65rem;align-items:flex-end}
+.diy-side button{background:rgba(255,255,255,.82);color:#7a2458;border-radius:16px;padding:.45rem .55rem;font-size:.72rem;font-weight:900;line-height:1.15;max-width:92px;box-shadow:0 6px 18px rgba(122,36,88,.2);display:flex;flex-direction:column;align-items:center;gap:.15rem}
+.diy-side button span{font-size:1.35rem}
+.diy-bottom{position:absolute;left:.7rem;right:.7rem;bottom:.8rem;z-index:5;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:.55rem}
+.diy-bottom button{background:rgba(70,35,95,.88);color:#fff;border:2px solid rgba(255,209,102,.85);border-radius:18px;padding:.55rem .3rem;font-weight:900;font-size:.82rem;display:flex;flex-direction:column;align-items:center;gap:.1rem}
+.diy-bottom button span{font-size:1.45rem}
+.diy-bottom .diy-main{background:linear-gradient(135deg,#ff5fa2,#a855f7);font-size:.95rem}
+@media(max-width:420px){.profile-banner{height:268px}.account-banner{height:248px}.banner-mona{width:168px;transform:translateX(72%)}.diy-room{min-height:500px}.diy-mona{height:min(58vh,450px);bottom:4.4rem}.diy-side{top:8.6rem;gap:.6rem}.diy-side button{max-width:78px;font-size:.66rem}}

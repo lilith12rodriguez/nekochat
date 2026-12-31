@@ -413,7 +413,7 @@ function vProfile(username){
  const fanLevel=followersOf(username)>=100?'⭐⭐⭐ Fan legendaria':followersOf(username)>=20?'⭐⭐ Fan fiel':'⭐ Fan nueva';
  const bannerCls=u.banner?' banner-'+u.banner:'';
  return `<div class="profile-banner${bannerCls}">
-  ${u.bannerImg?`<img class="profile-banner-bg" src="${u.bannerImg}" alt="Banner de ${esc(u.name)}">`:''}
+  ${u.bannerImg?`<img class="profile-banner-bg" src="${u.bannerImg}" alt="Banner de ${esc(u.name)}">`:bannerSceneHtml(u)}
   <button class="back-arrow banner-back" onclick="historyBack()" aria-label="Volver">←</button>
   ${bannerMonaHtml(u,'profile-mona')}
   <div class="profile-banner-like"><span class="thumb">👍</span><b>${likes}</b></div>
@@ -978,6 +978,7 @@ function vAccount(){
   <button class="menu-item" onclick="go('stickers')"><span class="ic">🦄</span><b>Mis stickers</b><span class="meta">Paquetes para comentar</span></button>
   <button class="menu-item" onclick="go('authors')"><span class="ic">✍️</span><b>Autoras</b><span class="meta">Con obras publicadas</span></button>
   <button class="menu-item" onclick="go('community')"><span class="ic">🏆</span><b>Concursos</b><span class="meta">Vota e inscribe tu obra</span></button>
+  <button class="menu-item" onclick="openDiy()"><span class="ic">👗</span><b>DIY Avatar</b><span class="meta">Tu cuarto y tu ropita</span></button>
   <button class="menu-item" onclick="go('settings')"><span class="ic">⚙️</span><b>Ajustes</b><span class="meta">Lectura y mi perfil</span></button>
   ${isCreator()?`<button class="menu-item" onclick="go('panel')"><span class="ic">👑</span><b>Panel de creadora</b><span class="meta">Solo tú</span></button>
   <button class="menu-item" onclick="go('uploadManhwa')"><span class="ic">🌙</span><b>Subir manhwa</b><span class="meta">Solo tú</span></button>`:''}
@@ -1465,6 +1466,56 @@ function avatarHtml(x,size=''){
  const luxe=['dorado','creadora','galaxia','estrellas','amatista'].includes(frame);
  return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div>${luxe?'<span class="frame-wings" aria-hidden="true"></span><span class="frame-sparkles" aria-hidden="true">✦&nbsp;&nbsp;✦</span>':''}<div class="frame-ring frame-${frame}"></div></div>`;
 }
+
+/* Cuarto completo tipo DIY Avatar: tocador, ventana, peluche y cortinas,
+   dibujado propio para NekoChat (sin copiar marca ni arte ajeno). */
+function roomSceneSvg(look={}){
+ const l={...defaultLook(),...look};
+ const wall={cuarto:'#fde7f3',jardin:'#dff3ff',noche:'#2a215e',playa:'#cdeffd',escuela:'#fff3cf',galaxia:'#34156e'}[l.room]||'#fde7f3';
+ const floor={cuarto:'#f0c39c',jardin:'#8ed081',noche:'#3b2a7a',playa:'#f7df9a',escuela:'#d6a05a',galaxia:'#4c1d95'}[l.room]||'#f0c39c';
+ return `<svg class="room-scene" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <rect width="640" height="360" fill="${wall}"/>
+ <rect y="272" width="640" height="88" fill="${floor}"/>
+ <path d="M0 272 L640 272 L640 284 L0 284Z" fill="rgba(255,255,255,.45)"/>
+ <!-- ventana derecha con cortinas -->
+ <rect x="452" y="18" width="168" height="196" rx="14" fill="#dff4ff" stroke="#fff" stroke-width="10"/>
+ <path d="M452 150 Q500 108 548 140 Q590 112 620 138 L620 214 L452 214Z" fill="#9ed8a8"/>
+ <circle cx="582" cy="58" r="22" fill="#ffd166"/>
+ <path d="M452 18 h34 v210 q-20-16-34 0Z M586 18 h34 v210 q-18-16-34 0Z" fill="#f9a8d4" opacity=".92"/>
+ <rect x="440" y="210" width="192" height="16" rx="8" fill="#fff"/>
+ <!-- peluche gatito en la ventana -->
+ <g><ellipse cx="552" cy="196" rx="34" ry="28" fill="#e8c39a"/><circle cx="552" cy="162" r="26" fill="#f0d0a8"/>
+ <path d="M532 146 l-6-20 20 10 M572 146 l6-20-20 10" fill="#f0d0a8"/>
+ <circle cx="543" cy="160" r="3.5" fill="#5b3427"/><circle cx="561" cy="160" r="3.5" fill="#5b3427"/>
+ <path d="M548 170 q4 4 8 0" stroke="#5b3427" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+ <ellipse cx="596" cy="204" rx="30" ry="20" fill="#ff8fbf"/></g>
+ <!-- tocador izquierdo -->
+ <g><rect x="18" y="150" width="252" height="20" rx="9" fill="#fff"/>
+ <rect x="34" y="170" width="220" height="66" rx="10" fill="#fff7fb" stroke="#f3c6da" stroke-width="4"/>
+ <circle cx="144" cy="203" r="7" fill="#e9a8c3"/>
+ <path d="M48 236 l-8 66 M240 236 l8 66" stroke="#e9d5e3" stroke-width="13" stroke-linecap="round"/>
+ <rect x="52" y="112" width="34" height="38" rx="6" fill="#ffd9a8"/><rect x="58" y="100" width="22" height="14" rx="5" fill="#ff8fbf"/>
+ <rect x="96" y="122" width="18" height="28" rx="5" fill="#c4b5fd"/><rect x="122" y="116" width="16" height="34" rx="5" fill="#fda4af"/>
+ <path d="M176 150 v-34 M164 116 h24" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+ <ellipse cx="176" cy="104" rx="17" ry="22" fill="#e0f2fe" stroke="#f9a8d4" stroke-width="5"/>
+ <path d="M214 150 q-4-40 14-62 M228 88 q16-16 30-6 M228 88 q-18-14-30-2" stroke="#4d9b6a" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M202 150 h44 l-6 22 h-32Z" fill="#bfe6ff" opacity=".85"/></g>
+ <!-- banquito rosa -->
+ <g><ellipse cx="132" cy="268" rx="86" ry="30" fill="#f9a8d4"/><ellipse cx="132" cy="258" rx="86" ry="30" fill="#fbc3dc"/>
+ <g fill="#fff" opacity=".8"><circle cx="92" cy="252" r="5"/><circle cx="132" cy="246" r="5"/><circle cx="172" cy="252" r="5"/><circle cx="112" cy="264" r="4"/><circle cx="154" cy="264" r="4"/></g>
+ <path d="M76 282 q-6 34-14 52 M188 282 q6 34 14 52" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"/></g>
+ <!-- flores -->
+ <g stroke="#4d9b6a" stroke-width="5" fill="none"><path d="M306 272 q-4-70 10-118 M330 272 q8-58 26-92"/></g>
+ <g fill="#ffb020"><circle cx="318" cy="146" r="15"/><circle cx="360" cy="172" r="13"/></g>
+ <g fill="#ff8fbf"><circle cx="318" cy="146" r="6"/><circle cx="360" cy="172" r="5"/></g>
+ <ellipse cx="400" cy="330" rx="150" ry="22" fill="#fff" opacity=".55"/>
+ </svg>`;
+}
+function bannerSceneHtml(u){
+ if(!u||u.bannerImg)return '';
+ migrateLook(u);
+ return roomSceneSvg(u.look);
+}
 /* La mona de arriba siempre es el avatar vestible de cuerpo completo.
    La foto de perfil va solo en el circulito, no se repite arriba. */
 function bannerMonaHtml(u,cls=''){
@@ -1579,6 +1630,43 @@ function presetOn(p){
  const l={...defaultLook(),...me.look};
  return ['hair','hairStyle','outfitStyle','accessory'].every(k=>l[k]===p.look[k]);
 }
+
+/* DIY Avatar: cuarto completo con la mona de cuerpo entero, como la referencia */
+function openDiy(tab){dressTarget={type:'me'};dressOpen=true;if(tab)dressTab=tab;go('diy')}
+function vDiy(){
+ if(!me)return loginPrompt('vestir tu avatar');
+ migrateLook(me);dressTarget={type:'me'};
+ const look={...defaultLook(),...me.look};
+ return `<section class="diy-room">
+  ${roomSceneSvg(look)}
+  <div class="diy-top">
+   <button class="diy-back" onclick="go('account')" aria-label="Volver">←</button>
+   <span class="diy-pill">⚡ ${me.points||0}</span>
+   <span class="diy-pill">🪙 ${me.coins||0}</span>
+   <span class="diy-pill">🎟️ ${me.coupons||0}</span>
+  </div>
+  <div class="diy-name">${avatarHtml(me)}<b>${esc(me.name)}</b></div>
+  <div class="diy-side left">
+   <button onclick="openDiy('ia')"><span>🎁</span>Evento</button>
+   <button onclick="go('streak')"><span>📅</span>Bienestar</button>
+  </div>
+  <div class="diy-mona">${chibiFull(look,false)}</div>
+  <div class="diy-side right">
+   <button onclick="openDiy('ropa')"><span>📖</span>Colección de moda</button>
+   <button onclick="go('authors')"><span>🏆</span>Ranking</button>
+   <button onclick="openDiy('ropa')"><span>🪞</span>Cambia el conjunto</button>
+   <button onclick="go('shop')"><span>🧰</span>Tienda</button>
+   <button onclick="go('shop')"><span>👗</span>Tienda de ropa</button>
+  </div>
+  <div class="diy-bottom">
+   <button onclick="go('shop')"><span>🐚</span>Ir de compras</button>
+   <button class="diy-main" onclick="openDiy('ropa')"><span>👠</span>Empieza el viaje</button>
+   <button onclick="lookSorpresa()"><span>🔮</span>Pedir deseos</button>
+  </div>
+ </section>
+ ${vestidorHtml()}
+ <button class="primary" style="width:100%;margin-top:1rem;padding:1rem" onclick="go('account');toast('Look guardado ✨')">Listo, así me gusta</button>`;
+}
 /* Mi cuenta como la original */
 function vAccount(){
  if(!me)return `<section class="hero"><h2>Bienvenida a NekoChat 🐱</h2><p>Crea tu cuenta para escribir, comentar, seguir autoras y guardar tu biblioteca.</p>${lunaSvg('hero-luna')}</section>
@@ -1599,7 +1687,7 @@ function vAccount(){
  const fav=(me.favGenre||'Romance 💗').replace(/\s*\S+$/,'');
  const bio=me.bio||(isCreator()?'#creadora':'');
  return `<section class="account-banner">
-   ${me.bannerImg?`<img class="account-banner-img" src="${me.bannerImg}" alt="Mi banner">`:''}
+   ${me.bannerImg?`<img class="account-banner-img" src="${me.bannerImg}" alt="Mi banner">`:bannerSceneHtml(me)}
    ${bannerMonaHtml(me,'account-mona')}
    <div class="account-like"><span class="thumb">👍</span><b>${likes}</b></div>
    <div class="account-banner-icons">
@@ -1651,6 +1739,7 @@ function vAccount(){
   <button class="menu-item" onclick="go('stickers')"><span class="ic">🦄</span><b>Mis stickers</b><span class="meta">Paquetes para comentar</span></button>
   <button class="menu-item" onclick="go('authors')"><span class="ic">✍️</span><b>Autoras</b><span class="meta">Con obras publicadas</span></button>
   <button class="menu-item" onclick="go('community')"><span class="ic">🏆</span><b>Concursos</b><span class="meta">Vota e inscribe tu obra</span></button>
+  <button class="menu-item" onclick="openDiy()"><span class="ic">👗</span><b>DIY Avatar</b><span class="meta">Tu cuarto y tu ropita</span></button>
   <button class="menu-item" onclick="go('settings')"><span class="ic">⚙️</span><b>Ajustes</b><span class="meta">Lectura y mi perfil</span></button>
   ${isCreator()?`<button class="menu-item" onclick="go('panel')"><span class="ic">👑</span><b>Panel de creadora</b><span class="meta">Solo tú</span></button>
   <button class="menu-item" onclick="go('uploadManhwa')"><span class="ic">🌙</span><b>Subir manhwa</b><span class="meta">Solo tú</span></button>`:''}
@@ -1664,7 +1753,7 @@ function vSettings(){
  if(me){migrateLook(me);if(!dressTarget||dressTarget.type!=='char')dressTarget={type:'me'}}
  return `<div class="settings-head"><button class="back-arrow" onclick="go('account')" aria-label="Salir de Ajustes">←</button><h2>👤 Ajustes</h2></div>
  ${me?`<section class="settings-banner">
-   ${me.bannerImg?`<img class="settings-banner-bg" src="${me.bannerImg}" alt="Mi banner">`:''}
+   ${me.bannerImg?`<img class="settings-banner-bg" src="${me.bannerImg}" alt="Mi banner">`:bannerSceneHtml(me)}
    ${bannerMonaHtml(me,'settings-mona')}
    <label class="change-banner center">🖼️ Cambiar banner 📸<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label>
    ${me.bannerImg?`<button class="remove-banner center" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>`:''}
@@ -1680,8 +1769,7 @@ function vSettings(){
  <div class="avatar-grid presets">${LOOK_PRESETS.map((p,i)=>`<button class="avatar-pick ${presetOn(p)?'on':''}" onclick="pickAvatar(${i})" aria-label="${p.label}"><span class="preset-circle">${chibiFace({...defaultLook(),...p.look})}</span></button>`).join('')}</div>
  <button class="dice-btn" onclick="randomAvatar()" aria-label="Avatar sorpresa">🎲</button>
  <div class="dress-stage main-stage">${chibiFull(me.look)}</div>
- <button class="vestir-btn" onclick="dressMe()">👗 ${dressOpen?'Cerrar el vestidor':'Vestir mi avatar'}</button>
- ${dressOpen?vestidorHtml():''}
+ <button class="vestir-btn" onclick="openDiy()">👗 Vestir mi avatar · DIY Avatar</button>
  <label class="field-label">Tu nombre o apodo</label><input id="setName" value="${esc(me.name)}">
  <label class="field-label">Tu usuario</label><input id="setUser" value="@ ${esc(me.username)}" disabled>
  <label class="field-label">Tu presentación (se ve en tu perfil de la comunidad)</label>
@@ -1709,7 +1797,7 @@ function render(keepFocus){
  const app=document.getElementById('app');
  const active=keepFocus?document.activeElement:null;const sel=active&&active.selectionStart;
  const views={discover:vDiscover,library:vLibrary,manhwas:vManhwas,community:vCommunity,authors:vAuthors,
-  create:vCreate,writing:vWritingArea,account:vAccount,shop:vShop,support:vSupport,panel:vPanel,settings:vSettings,
+  create:vCreate,writing:vWritingArea,account:vAccount,diy:vDiy,shop:vShop,support:vSupport,panel:vPanel,settings:vSettings,
   uploadManhwa:vUploadManhwa,stickers:vStickers,streak:vStreak,messages:vMessages,notifications:vNotifications,
   profile:()=>vProfile(view.username),work:()=>vWork(view.kind,view.id),reader:()=>vReader(view.kind,view.id,view.idx),
   dm:()=>vDm(view.username),fangroup:()=>vFanGroup(view.username)};
