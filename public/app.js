@@ -44,6 +44,22 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const todayKey=()=>new Date().toISOString().slice(0,10);
 async function hash(pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nekochat:'+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function defaultLook(){return{skin:'#ffd9c2',hair:'#5b3427',hairStyle:'largo',outfit:'#ff5fa2',outfitStyle:'vestido',accessory:'mono',eyes:'#3b214f'}}
+const AVATARS=[
+ {id:'rosa-vestido',label:'Vestido rosa',tag:'Vestidos 👗',hair:'#db2777',outfit:'#ff5fa2',hairStyle:'largo',outfitStyle:'vestido',accessory:'mono'},
+ {id:'coletas-rosa',label:'Coletas rosas',tag:'Vestidos 👗',hair:'#ff8fbf',outfit:'#f9a8d4',hairStyle:'coletas',outfitStyle:'vestido',accessory:'flor'},
+ {id:'cafe-uniforme',label:'Uniforme café',tag:'Uniforme 🎒',hair:'#5b3427',outfit:'#7c2d12',hairStyle:'largo',outfitStyle:'uniforme',accessory:'mono'},
+ {id:'chico-uniforme',label:'Uniforme chico',tag:'Uniforme 🎒',hair:'#5b3427',outfit:'#1e3a8a',hairStyle:'corto',outfitStyle:'uniforme',accessory:'mono'},
+ {id:'morada-bruja',label:'Brujita morada',tag:'Brujita 🧙‍♀️',hair:'#7c3aed',outfit:'#4c1d95',hairStyle:'largo',outfitStyle:'bruja',accessory:'sombrero'},
+ {id:'negra-gotica',label:'Gótica negra',tag:'Brujita 🧙‍♀️',hair:'#111827',outfit:'#111827',hairStyle:'largo',outfitStyle:'bruja',accessory:'luna'},
+ {id:'chico-gamer',label:'Gamer azul',tag:'Gamer 🎧',hair:'#111827',outfit:'#2563eb',hairStyle:'corto',outfitStyle:'gamer',accessory:'audifonos'},
+ {id:'azul-corto',label:'Azul corto',tag:'Gamer 🎧',hair:'#2563eb',outfit:'#0ea5e9',hairStyle:'corto',outfitStyle:'gamer',accessory:'audifonos'},
+ {id:'verde-mono',label:'Moño verde',tag:'Vestidos 👗',hair:'#065f46',outfit:'#059669',hairStyle:'mono',outfitStyle:'vestido',accessory:'mono'},
+ {id:'pelirroja',label:'Pelirroja',tag:'Suéter 🧶',hair:'#c2410c',outfit:'#ea580c',hairStyle:'largo',outfitStyle:'vestido',accessory:'flor'},
+ {id:'dorada-fiesta',label:'Fiesta dorada',tag:'Fiesta ✨',hair:'#d97706',outfit:'#f59e0b',hairStyle:'largo',outfitStyle:'vestido',accessory:'flor'},
+ {id:'luna-pijama',label:'Pijama luna',tag:'Pijama 🌙',hair:'#a78bfa',outfit:'#7c3aed',hairStyle:'largo',outfitStyle:'bruja',accessory:'luna'}];
+function avatarImg(look){const a=AVATARS.find(x=>x.id===(look&&look.avatarId));if(a)return '/art/avatars/'+a.id+'.webp';
+ return (look&&(look.outfitStyle==='gamer'||look.hair==='#111827'))?'/art/avatars/chico-gamer.webp':'/art/avatars/rosa-vestido.webp'}
+function lookOfAvatar(a){return{...defaultLook(),avatarId:a.id,hair:a.hair,outfit:a.outfit,hairStyle:a.hairStyle,outfitStyle:a.outfitStyle,accessory:a.accessory}}
 function seed(){
  const ex=[
   ['Romance 💗','El chico de la biblioteca','📚','#ff8fbf','#7c3aed','Mía siempre se sienta en la misma mesa. Hoy alguien dejó un papelito en su libro favorito…'],
@@ -131,7 +147,7 @@ function chibiSvg(look={},expr='feliz'){
 function avatarHtml(x,size=''){
  if(!x)return `<div class="avatar-wrap ${size}"><div class="avatar">${lunaSvg()}</div></div>`;
  const frame=x.username===CREATOR?'creadora':(x.frame||'escritora');
- const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:`<img src="${(x.look&&(x.look.outfitStyle==='gamer'||x.look.hair==='#111827'))?'/art/chibi-chico.webp':'/art/chibi-base.webp'}" alt="Avatar chibi de ${esc(x.name)}">`;
+ const inner=x.photo?`<img src="${x.photo}" alt="Foto de ${esc(x.name)}">`:`<img src="${avatarImg(x.look)}" alt="Avatar chibi de ${esc(x.name)}">`;
  const luxe=['dorado','creadora','galaxia','estrellas','amatista'].includes(frame);
  return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div>${luxe?'<span class="frame-wings" aria-hidden="true"></span><span class="frame-sparkles" aria-hidden="true">✦&nbsp;&nbsp;✦</span>':''}<div class="frame-ring frame-${frame}"></div></div>`;
 }
@@ -481,7 +497,7 @@ function messageHtml(w,m){
  const ch=charOf(w,m.who);
  const color=m.color||ch?.color||(m.side==='right'?'#ff5fa2':'#3f2070');
  const look=ch?.look||defaultLook();
- return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar"><img src="/art/chibi-base.webp" alt=""></div></div></div>
+ return `<div class="msg-row ${m.side==='right'?'right':'left'}"><div class="msg-avatar"><div class="avatar-wrap"><div class="avatar"><img src="${avatarImg(look)}" alt=""></div></div></div>
  <div class="msg ${m.side==='right'?'right':'left'}" style="--bubble:${color};background:${color}"><div class="who">${esc(m.who)}</div>
  ${m.img?`<img src="${m.img}" alt="${esc(m.caption||'Foto de la historia')}">`:''}${esc(m.text)}${m.caption?`<div class="caption">${esc(m.caption)}</div>`:''}</div></div>`;
 }
@@ -550,7 +566,7 @@ function phoneWindowHtml(w,msgs){
  const names=phoneParticipants(w,msgs);
  const shown=msgs.slice(0,phoneState.shown);
  return `<section class="phone-window" aria-label="Teléfono de la historia">
- <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar"><img src="/art/chibi-base.webp" alt=""></div></div>`}).join('')}
+ <div class="phone-head">${names.slice(0,3).map(n=>{const ch=charOf(w,n);return `<div class="avatar-wrap"><div class="avatar"><img src="${avatarImg(ch?.look)}" alt=""></div></div>`}).join('')}
  <div class="grow"><b>${esc(names.join(', '))}</b><div class="meta">${names.length>1?'Grupo':'En línea'} · mensajes por teléfono</div></div>
  <button class="icon-btn" onclick="closePhone()" aria-label="Cerrar teléfono">✕</button></div>
  <div class="phone-chat">${shown.map(m=>messageHtml(w,m)).join('')}
@@ -1056,7 +1072,7 @@ function sendGift(kind,id,icon,name,price){
 }
 /* Stickers dibujados: avatar, Luna, gatitos y más, con texto legible */
 function stickerArt(kind,expr){
- const art={'luna-fiesta':'/art/sticker-luna-fiesta.webp','luna-gatitos':'/art/sticker-luna-gatitos.webp',gatitos:'/art/sticker-gatitos.webp',parejita:'/art/sticker-parejita.webp',chica:'/art/sticker-chica.webp',horoscopo:'/art/sticker-horoscopo.webp',apoya:'/art/sticker-apoya.webp',avatar:(me&&me.photo)?me.photo:'/art/chibi-base.webp'};
+ const art={'luna-fiesta':'/art/sticker-luna-fiesta.webp','luna-gatitos':'/art/sticker-luna-gatitos.webp',gatitos:'/art/sticker-gatitos.webp',parejita:'/art/sticker-parejita.webp',chica:'/art/sticker-chica.webp',horoscopo:'/art/sticker-horoscopo.webp',apoya:'/art/sticker-apoya.webp',avatar:(me&&me.photo)?me.photo:avatarImg(me&&me.look)};
  const tilt=expr==='rie'?'transform:rotate(-4deg)':expr==='ama'||expr==='corazon'?'transform:scale(1.06)':expr==='sorprende'?'transform:rotate(4deg) scale(1.04)':'';
  return `<img src="${art[kind]||art.gatitos}" alt="Sticker" style="${tilt}" loading="lazy">`;
 }
@@ -1142,20 +1158,22 @@ function publishNews(){const text=document.getElementById('newsText').value.trim
 function vSettings(){
  const rs=me?.reading||{brightness:1,font:16,bg:'normal',speed:1};
  return `<button class="back-arrow" onclick="go('account')" aria-label="Salir de Ajustes">←</button><h2>⚙️ Ajustes</h2>
- ${me?`<section class="card"><h3>Tu foto de perfil 📸</h3>
- <div class="row">${avatarHtml(me,'big')}<div class="grow"><p class="small">Toca la camarita y elige una foto de tu galería. Si no pones foto, se ve tu avatar vestible.</p>
- <div class="row" style="margin-top:.55rem"><label class="primary" style="border-radius:999px;padding:.58rem 1rem;cursor:pointer">📷 Foto de perfil<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label>
- <label class="ghost" style="border-radius:999px;padding:.58rem 1rem;cursor:pointer;color:var(--text)">🖼️ Banner<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label></div>
- <div class="row" style="margin-top:.55rem">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
+ ${me?`<section class="card profile-photo-card"><div class="profile-photo-grid">
+ <div class="profile-photo-side">${avatarHtml(me,'big')}
+ <label class="camera-btn" aria-label="Elegir foto de perfil">📷<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label>
+ <label class="banner-btn">🖼️ Banner<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label></div>
+ <div class="grow"><h3>Tu foto de perfil 📸</h3>
+ <p class="small">Toca la camarita y elige una foto de tu galería. Si no pones foto, se ve tu avatar vestible.</p>
+ <div class="profile-photo-actions">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
  ${me.bannerImg?'<button class="danger" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>':''}</div></div></div>
  <label style="margin-top:.8rem;display:block">Tu nombre</label><input id="setName" value="${esc(me.name)}">
  <label>Tu bio</label><textarea id="setBio" rows="2" placeholder="Cuéntanos de ti…">${esc(me.bio||'')}</textarea>
  <button class="primary" onclick="saveProfile()">Guardar perfil</button></section>
- <section class="card"><h3>Elige tu avatar</h3><div class="char-grid">
- ${[['#5b3427','#ff5fa2','largo','mono'],['#111827','#db2777','largo','flor'],['#312e81','#2563eb','corto','audifonos'],['#db2777','#ff8fbf','coletas','flor'],['#065f46','#059669','mono','mono'],['#7c3aed','#4c1d95','largo','sombrero']].map(([hair,outfit,style,acc],i)=>
- `<button class="char-card" onclick="pickAvatar(${i})">${avatarHtml({username:'',name:'Avatar',look:{...defaultLook(),hair,outfit,hairStyle:style,accessory:acc},frame:'escritora'})}<span class="meta">Avatar ${i+1}</span></button>`).join('')}
- </div><button class="primary" style="width:100%;margin-top:.7rem" onclick="dressMe()">👗 Vestir mi avatar</button>
- <button class="ghost" style="width:100%;margin-top:.5rem" onclick="randomAvatar()">🎲 Avatar sorpresa</button></section>`:''}
+ <section class="card avatar-picker-card"><h3 style="text-align:center">Elige tu avatar</h3>
+ <div class="avatar-grid">${AVATARS.map((a,i)=>`<button class="avatar-pick ${me.look&&me.look.avatarId===a.id?'on':''}" onclick="pickAvatar(${i})" aria-label="${a.label}"><img src="/art/avatars/${a.id}.webp" alt="${a.label}" loading="lazy"><span>${a.label}</span></button>`).join('')}</div>
+ <button class="dice-btn" onclick="randomAvatar()" aria-label="Avatar sorpresa">🎲</button>
+ <div class="avatar-preview"><img src="${avatarImg(me.look)}" alt="Tu avatar"><span>${(AVATARS.find(a=>a.id===(me.look&&me.look.avatarId))||{}).label||'Tu avatar'}</span></div>
+ <button class="primary" style="width:100%;margin-top:.7rem" onclick="dressMe()">👗 Vestir mi avatar · cambiar ropita</button></section>`:''}
  <section class="card"><h3>Ajustes de lectura 🌙</h3>
  <label>Brillo · ${Math.round(rs.brightness*100)}%</label><input type="range" min="0.6" max="1.3" step="0.05" value="${rs.brightness}" onchange="setReading('brightness',Number(this.value))">
  <label>Tamaño de letra · ${rs.font}px</label><input type="range" min="14" max="22" step="1" value="${rs.font}" onchange="setReading('font',Number(this.value))">
@@ -1172,11 +1190,8 @@ function vSettings(){
 }
 async function profilePhoto(input,field){const f=input.files[0];if(!f)return;me[field]=await fileToDataUrl(f,field==='photo'?520:1000,.85);save();toast(field==='photo'?'Foto de perfil puesta 📸':'Banner puesto 🖼️');render()}
 function saveProfile(){me.name=document.getElementById('setName').value.trim()||me.name;me.bio=document.getElementById('setBio').value.trim();save();toast('Perfil guardado ✓');render()}
-function pickAvatar(i){const presets=[['#5b3427','#ff5fa2','largo','mono'],['#111827','#db2777','largo','flor'],['#312e81','#2563eb','corto','audifonos'],['#db2777','#ff8fbf','coletas','flor'],['#065f46','#059669','mono','mono'],['#7c3aed','#4c1d95','largo','sombrero']];
- const[hair,outfit,hairStyle,accessory]=presets[i];me.look={...me.look,hair,outfit,hairStyle,accessory};save();render()}
-function randomAvatar(){const pick=a=>a[Math.floor(Math.random()*a.length)];
- me.look={skin:pick(['#ffe3d3','#ffd9c2','#e8b08a','#b97a56']),hair:pick(['#111827','#5b3427','#db2777','#7c3aed','#2563eb','#d97706']),hairStyle:pick(['largo','corto','coletas','mono']),outfit:pick(['#ff5fa2','#7c3aed','#2563eb','#059669','#db2777']),outfitStyle:pick(['vestido','uniforme','bruja','gamer']),accessory:pick(['mono','flor','luna','audifonos','sombrero']),eyes:'#3b214f'};
- save();render();toast('Avatar sorpresa 🎲')}
+function pickAvatar(i){me.look=lookOfAvatar(AVATARS[i]);save();render();toast('Avatar puesto ✨')}
+function randomAvatar(){me.look=lookOfAvatar(AVATARS[Math.floor(Math.random()*AVATARS.length)]);save();render();toast('Avatar sorpresa 🎲')}
 function setReading(key,value){if(!me)return;me.reading=me.reading||{};me.reading[key]=value;save();render()}
 async function recoveryCode(){const code=Math.random().toString(36).slice(2,8).toUpperCase();me.recovery=await hash(code);save();
  document.getElementById('recoveryOut').innerHTML=`Tu código es <b style="color:var(--gold);font-size:1.2rem">${code}</b>. Apúntalo, se muestra una sola vez.`}
@@ -1192,19 +1207,14 @@ function dressCharacter(i){dressTarget={type:'char',i};renderDress()}
 function dressLook(){return dressTarget.type==='me'?me.look:draft.characters[dressTarget.i].look}
 function renderDress(){
  const look=dressLook();
- const opt=(group,items)=>`<h3>${group}</h3><div class="dress-grid">${items}</div>`;
- const choice=(key,value,icon,label)=>`<button class="dress-opt ${look[key]===value?'on':''}" onclick="setDress('${key}','${value}')"><span class="ic">${icon}</span>${label}</button>`;
- const colorChoice=(key,value,label)=>`<button class="dress-opt ${look[key]===value?'on':''}" onclick="setDress('${key}','${value}')"><span class="ic" style="color:${value}">●</span>${label}</button>`;
+ const tags=[...new Set(AVATARS.map(a=>a.tag))];
  document.getElementById('modal').innerHTML=`<div class="sheet"><div class="row"><h3 class="grow">👗 Vestidor chibi</h3><button class="icon-btn" onclick="closeModal();render()">✕</button></div>
- <div style="width:190px;height:190px;margin:0 auto">${chibiSvg(look)}</div><p class="small" style="text-align:center">Así se ve tu look al vestirte; tu avatar en la app usa la ilustración chibi.</p>
- ${opt('Pelo',[choice('hairStyle','largo','💇‍♀️','Largo'),choice('hairStyle','corto','✂️','Corto'),choice('hairStyle','coletas','🎀','Coletas'),choice('hairStyle','mono','🌸','Moño')].join(''))}
- ${opt('Color de pelo',[['#111827','Negro'],['#5b3427','Café'],['#db2777','Rosa'],['#7c3aed','Morado'],['#2563eb','Azul'],['#d97706','Dorado']].map(([v,l])=>colorChoice('hair',v,l)).join(''))}
- ${opt('Ropita',[choice('outfitStyle','vestido','👗','Vestido'),choice('outfitStyle','uniforme','🎒','Uniforme'),choice('outfitStyle','bruja','🧙‍♀️','Brujita'),choice('outfitStyle','gamer','🎧','Gamer')].join(''))}
- ${opt('Color de ropita',[['#ff5fa2','Rosa'],['#7c3aed','Morado'],['#2563eb','Azul'],['#059669','Verde'],['#db2777','Fucsia'],['#111827','Negro']].map(([v,l])=>colorChoice('outfit',v,l)).join(''))}
- ${opt('Accesorio',[choice('accessory','mono','🎀','Moño'),choice('accessory','flor','🌸','Flor'),choice('accessory','luna','🌙','Luna'),choice('accessory','audifonos','🎧','Audífonos'),choice('accessory','sombrero','🧙‍♀️','Sombrero'),...(isCreator()&&dressTarget.type==='me'?[choice('accessory','corona','👑','Corona única')]:[])].join(''))}
+ <div class="avatar-preview dress-preview"><img src="${avatarImg(look)}" alt="Tu avatar"><span>${(AVATARS.find(a=>a.id===look.avatarId)||{}).label||'Tu look'}</span></div>
+ <p class="small" style="text-align:center">Elige la ropita y el look que quieras ponerte.</p>
+ ${tags.map(t=>`<h3>${t}</h3><div class="avatar-grid dress-avatars">${AVATARS.filter(a=>a.tag===t).map(a=>`<button class="avatar-pick ${look.avatarId===a.id?'on':''}" onclick="setDressAvatar('${a.id}')"><img src="/art/avatars/${a.id}.webp" alt="${a.label}" loading="lazy"><span>${a.label}</span></button>`).join('')}</div>`).join('')}
  <button class="primary" style="width:100%;margin-top:1rem" onclick="closeModal();render();toast('Look guardado ✨')">Listo, así me gusta</button></div>`;
 }
-function setDress(key,value){dressLook()[key]=value;if(dressTarget.type==='me')save();else draftDirty();renderDress()}
+function setDressAvatar(id){const a=AVATARS.find(x=>x.id===id);if(!a)return;Object.assign(dressLook(),lookOfAvatar(a));if(dressTarget.type==='me')save();else draftDirty();renderDress()}
 /* ---------- Acciones ---------- */
 async function register(){
  const name=document.getElementById('acName').value.trim();
