@@ -1173,7 +1173,7 @@ function vSettings(){
  <label class="camera-btn" aria-label="Elegir foto de perfil">📷<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label>
  <label class="banner-btn">🖼️ Banner<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label></div>
  <div class="grow"><h3>Tu foto de perfil 📸</h3>
- <p class="small">Toca la camarita y elige una foto de tu galería: se ve en tu círculo y también arriba en tu banner, donde aparece la mona. Si no pones foto, arriba se ve tu avatar vestible.</p>
+ <p class="small">Toca la camarita y elige una foto de tu galería para tu circulito. Arriba en tu banner se ve tu avatar vestible de cuerpo completo.</p>
  <div class="profile-photo-actions">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
  ${me.bannerImg?'<button class="danger" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>':''}</div></div></div>
  <label style="margin-top:.8rem;display:block">Tu nombre</label><input id="setName" value="${esc(me.name)}">
@@ -1198,7 +1198,7 @@ function vSettings(){
  <button class="ghost" style="margin-top:.6rem" onclick="showTutorial(true)">🐱 Ver tutorial de Luna</button></section>
  ${me?`<div class="logout-zone"><button class="primary" style="width:100%;padding:1rem" onclick="confirmLogout()">Cerrar sesión de @${esc(me.username)}</button></div>`:''}`;
 }
-async function profilePhoto(input,field){const f=input.files[0];if(!f)return;me[field]=await fileToDataUrl(f,field==='photo'?900:1000,.85);save();toast(field==='photo'?'Foto puesta 📸 Se ve en tu círculo y arriba en tu banner':'Banner puesto 🖼️');render()}
+async function profilePhoto(input,field){const f=input.files[0];if(!f)return;me[field]=await fileToDataUrl(f,field==='photo'?900:1000,.85);save();toast(field==='photo'?'Foto puesta en tu circulito 📸':'Banner puesto 🖼️');render()}
 function saveProfile(){me.name=document.getElementById('setName').value.trim()||me.name;me.bio=document.getElementById('setBio').value.trim();save();toast('Perfil guardado ✓');render()}
 function pickAvatar(i){me.look=lookOfAvatar(AVATARS[i]);save();render();toast('Avatar puesto ✨')}
 function randomAvatar(){me.look=lookOfAvatar(AVATARS[Math.floor(Math.random()*AVATARS.length)]);save();render();toast('Avatar sorpresa 🎲')}
@@ -1465,16 +1465,13 @@ function avatarHtml(x,size=''){
  const luxe=['dorado','creadora','galaxia','estrellas','amatista'].includes(frame);
  return `<div class="avatar-wrap ${size}"><div class="avatar">${inner}</div>${luxe?'<span class="frame-wings" aria-hidden="true"></span><span class="frame-sparkles" aria-hidden="true">✦&nbsp;&nbsp;✦</span>':''}<div class="frame-ring frame-${frame}"></div></div>`;
 }
-/* La mona de arriba: si la usuaria puso foto de perfil, esa misma foto se ve
-   también arriba en el banner, donde aparece la mona, como la referencia de
-   Vanesa; si no puso foto, se ve su avatar vestible de cuerpo completo. */
+/* La mona de arriba siempre es el avatar vestible de cuerpo completo.
+   La foto de perfil va solo en el circulito, no se repite arriba. */
 function bannerMonaHtml(u,cls=''){
  if(!u)return '';
  migrateLook(u);
- return u.photo?`<div class="banner-mona photo ${cls}"><img src="${u.photo}" alt="Foto de ${esc(u.name)} arriba en su banner"></div>`
-  :`<div class="banner-mona ${cls}">${chibiFull(u.look,false)}</div>`;
+ return `<div class="banner-mona ${cls}">${chibiFull(u.look,false)}</div>`;
 }
-function monaPhotoBtn(){return `<label class="mona-photo-btn">📷 ${me&&me.photo?'Cambiar mi foto':'Poner mi foto aquí'}<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label>`}
 /* Vestidor: Ropa / Pelo / Cara / Extras / Cuarto / Con IA */
 let dressOpen=false,dressTab='ropa';
 function dressName(){return dressTarget&&dressTarget.type==='char'?draft.characters[dressTarget.i].name:(me?me.name:'')}
@@ -1604,7 +1601,6 @@ function vAccount(){
  return `<section class="account-banner">
    ${me.bannerImg?`<img class="account-banner-img" src="${me.bannerImg}" alt="Mi banner">`:''}
    ${bannerMonaHtml(me,'account-mona')}
-   ${monaPhotoBtn()}
    <div class="account-like"><span class="thumb">👍</span><b>${likes}</b></div>
    <div class="account-banner-icons">
     <button onclick="go('notifications')" aria-label="Notificaciones">🔔${badge?`<span class="badge abs">${badge}</span>`:''}</button>
@@ -1670,7 +1666,6 @@ function vSettings(){
  ${me?`<section class="settings-banner">
    ${me.bannerImg?`<img class="settings-banner-bg" src="${me.bannerImg}" alt="Mi banner">`:''}
    ${bannerMonaHtml(me,'settings-mona')}
-   ${monaPhotoBtn()}
    <label class="change-banner center">🖼️ Cambiar banner 📸<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'bannerImg')"></label>
    ${me.bannerImg?`<button class="remove-banner center" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>`:''}
   </section>
@@ -1678,7 +1673,7 @@ function vSettings(){
  <div class="profile-photo-side">${avatarHtml(me,'big')}
  <label class="camera-btn" aria-label="Elegir foto de perfil">📷<input type="file" accept="image/*" hidden onchange="profilePhoto(this,'photo')"></label></div>
  <div class="grow"><h3>Tu foto de perfil 📸</h3>
- <p class="small">Toca la camarita y elige una foto de tu galería: se ve en tu círculo y también arriba en tu banner, donde aparece la mona. Si no pones foto, arriba se ve tu avatar vestible.</p>
+ <p class="small">Toca la camarita y elige una foto de tu galería para tu circulito. Arriba en tu banner se ve tu avatar vestible de cuerpo completo.</p>
  <div class="profile-photo-actions">${me.photo?'<button class="danger" onclick="me.photo=null;save();render()">🗑️ Quitar foto de perfil</button>':''}
  ${me.bannerImg?'<button class="danger" onclick="me.bannerImg=null;save();render()">🗑️ Quitar banner</button>':''}</div></div></div></section>
  <section class="card avatar-picker-card"><h3 style="text-align:center">Elige tu avatar</h3>

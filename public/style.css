@@ -303,14 +303,12 @@ main>*{animation:fadeSlide .38s ease both}
    donde aparece la mona, además del círculo con marco de abajo. */
 .banner-mona{position:absolute;right:.4rem;bottom:0;height:100%;width:158px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;filter:drop-shadow(0 10px 16px rgba(90,10,50,.3));z-index:1}
 .banner-mona svg{height:100%;width:auto;max-width:100%}
-.banner-mona.photo img{height:100%;width:100%;object-fit:cover;object-position:top center;border-radius:26px 26px 0 0;display:block}
-.mona-photo-btn{position:absolute;right:.7rem;bottom:.7rem;z-index:3;display:inline-flex;align-items:center;gap:.35rem;background:rgba(51,25,92,.88);color:#fff;font-weight:850;font-size:.82rem;border-radius:999px;padding:.5rem .85rem;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .account-mona{width:168px}
 .settings-mona{width:128px}
 .settings-banner-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .settings-banner .change-banner.center{left:.9rem;transform:none;top:38px}
 .settings-banner .remove-banner.center{left:.9rem;transform:none;bottom:.7rem}
-/* Perfil público como la referencia: banner grande con mona/foto arriba,
+/* Perfil público como la referencia: banner grande con avatar arriba,
    círculo con marco, Seguidos/Seguidores, Editar perfil y Momentos/Trabajos */
 .profile-banner{position:relative;height:238px;border-radius:26px;overflow:hidden;background:linear-gradient(120deg,#fbcfe8,#f9a8d4 55%,#c4b5fd);box-shadow:0 14px 32px rgba(219,39,119,.28);margin-bottom:-34px}
 .profile-banner.banner-galaxia{background:radial-gradient(circle at 20% 20%,#fff 0 2px,transparent 3px),radial-gradient(circle at 75% 30%,#fff 0 2px,transparent 3px),linear-gradient(125deg,#111827,#6d28d9,#db2777)}
@@ -336,4 +334,4 @@ main>*{animation:fadeSlide .38s ease both}
 .tabs button{background:none;color:var(--muted);font-size:1.18rem;font-weight:900;padding:.6rem 1rem;position:relative;border-radius:0}
 .tabs button.on{background:none;color:#fff}
 .tabs button.on::after{content:'';position:absolute;left:22%;right:22%;bottom:0;height:6px;border-radius:0 0 99px 99px;background:#ff2f92}
-@media(max-width:420px){.profile-banner{height:216px}.profile-mona{width:148px;right:2.2rem}.account-mona{width:140px}.settings-mona{width:110px}.mona-photo-btn{font-size:.76rem;padding:.45rem .7rem}}
+@media(max-width:420px){.profile-banner{height:216px}.profile-mona{width:148px;right:2.2rem}.account-mona{width:140px}.settings-mona{width:110px}}
